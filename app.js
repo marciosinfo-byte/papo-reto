@@ -130,6 +130,7 @@ function notaVoz(v) {
   if (FEM.some(f => n.includes(f))) s += 35;
   if (MASC.some(m => n.includes(m))) s -= 80;
   if (/google/.test(n)) s += 15;
+  if (/francisca/.test(n)) s += 10;
   if (/compact|eloquence|espeak/.test(n)) s -= 40;
   return s;
 }
