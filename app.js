@@ -893,7 +893,7 @@ const progT = id => { const p = E.trilhas[id]; return p && Array.isArray(p.done)
 function chipsTrilhas() {
   const lst = trilhasVisiveis(); if (!lst.length) return '';
   const chip = (id, label, n, tot) => { const on = (V.trilha || '') === id; return `<button data-trl="${id}" class="shrink-0 max-w-[220px] text-left px-3 py-2 rounded-xl border ${on ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900 border-slate-800 text-slate-300'}"><span class="block text-sm font-semibold truncate">${label}</span><span class="block text-[11px] ${on ? 'text-indigo-100' : 'text-slate-500'}">${n}/${tot} feitos</span></button>`; };
-  return `<div class="flex gap-2 overflow-x-auto pb-2 mb-3 -mx-1 px-1">${chip('', 'Desafio 28 dias', E.done.length, 28)}${lst.map(t => chip(t.id, esc(t.titulo), progT(t.id).length, (t.dias || []).length)).join('')}</div>`;
+  return `<div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 mb-3 -mx-1 px-1">${chip('', 'Desafio 28 dias', E.done.length, 28)}${lst.map(t => chip(t.id, esc(t.titulo), progT(t.id).length, (t.dias || []).length)).join('')}</div>`;
 }
 function renderTrilhaExtra(t) {
   const dias = t.dias || [], feitos = progT(t.id), notas = (E.trilhas[t.id] || {}).notes || {};
