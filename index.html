@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Papo Reto - Guia & Desafio Bíblico</title>
+<meta name="description" content="Estudo bíblico 'Bora conversar antes de namorar?' e Desafio de 28 dias para jovens, com acompanhamento dos líderes.">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+[hidden],.hidden{display:none!important}
+body{font-family:'Plus Jakarta Sans',sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+.gradient-text{background:linear-gradient(135deg,#38bdf8 0%,#818cf8 50%,#c084fc 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+textarea,input,select{font-size:16px!important}
+input[type=checkbox]{accent-color:#6366f1}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid #818cf8;outline-offset:2px}
+.fade{animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.pop{animation:pop .5s ease}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+.inp{width:100%;padding:.75rem;border-radius:.75rem;background:#020617;border:1px solid #1e293b;color:#f1f5f9}
+.inp:focus{border-color:#6366f1;outline:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+<!-- Carregando -->
+<div id="boot" class="min-h-screen flex items-center justify-center">
+  <div class="text-center space-y-3">
+    <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 animate-pulse"></div>
+    <p class="text-sm text-slate-400">Carregando o Papo Reto...</p>
+  </div>
+</div>
+
+<!-- Login / cadastro -->
+<div id="auth" class="hidden min-h-screen flex flex-col justify-center px-4 py-10">
+  <div class="max-w-sm w-full mx-auto space-y-6">
+    <div class="text-center space-y-3">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+        <svg viewBox="0 0 24 24" class="w-8 h-8 text-white" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 10l-5 3.6L16.9 20 12 16.3 7.1 20 9 13.6 4 10l6.1-1.2z"/></svg>
+      </div>
+      <h1 class="text-3xl font-extrabold tracking-tight">Papo<span class="gradient-text">Reto</span></h1>
+      <p class="text-sm text-slate-400">Bora conversar antes de namorar?</p>
+    </div>
+    <div id="auth-box" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4"></div>
+  </div>
+</div>
+
+<!-- App -->
+<div id="app" class="hidden flex-1 flex flex-col pb-24">
+  <header class="sticky top-0 z-40 bg-slate-900/85 backdrop-blur-md border-b border-slate-800/80 px-4 py-3 pt-[max(12px,env(safe-area-inset-top))]">
+    <div class="max-w-md mx-auto flex items-center justify-between gap-2">
+      <button class="flex items-center gap-2.5 text-left min-w-0" data-go="home">
+        <span class="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/20"><i data-lucide="sparkles" class="w-5 h-5 text-white"></i></span>
+        <span class="min-w-0">
+          <span class="block font-extrabold text-lg leading-none tracking-tight">Papo<span class="gradient-text">Reto</span></span>
+          <span id="sync" class="block text-[11px] text-slate-400 font-medium mt-0.5 truncate">Coração preparado, propósito firmado</span>
+        </span>
+      </button>
+      <div class="flex items-center gap-1">
+        <span id="streak-chip" class="hidden items-center gap-1 px-2.5 py-1 rounded-full bg-orange-500/15 border border-orange-500/30 text-orange-300 text-xs font-bold"><i data-lucide="flame" class="w-3.5 h-3.5"></i><span></span></span>
+        <button id="btn-menu" aria-label="Conta" class="w-11 h-11 rounded-xl text-slate-400 hover:text-slate-100 hover:bg-slate-800 flex items-center justify-center"><i data-lucide="user-round" class="w-5 h-5"></i></button>
+      </div>
+    </div>
+  </header>
+  <main id="main" class="flex-1 max-w-md w-full mx-auto p-4"></main>
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur-md border-t border-slate-800/80 px-2 pt-1.5 pb-[max(6px,env(safe-area-inset-bottom))]">
+    <div id="nav" class="max-w-md mx-auto grid"></div>
+  </nav>
+</div>
+
+<!-- Folha inferior genérica -->
+<div id="sheet" class="hidden fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center p-3">
+  <div id="sheet-box" class="w-full max-w-md max-h-[88vh] overflow-y-auto bg-slate-900 border border-slate-700 rounded-2xl p-5"></div>
+</div>
+
+<div id="toast" class="hidden fixed bottom-24 inset-x-0 z-[60] flex justify-center px-4 pointer-events-none"><div id="toast-t" class="bg-slate-100 text-slate-900 text-sm font-semibold px-4 py-2.5 rounded-xl shadow-lg"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script src="config.js"></script>
+<script src="content.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
