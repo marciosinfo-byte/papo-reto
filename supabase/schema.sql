@@ -210,3 +210,30 @@ begin
   from public.pr_perfis p left join public.pr_progresso g on g.user_id = p.id
   order by p.nome;
 end $$;
+
+-- ALTERAÇÃO (09/12): "riscos" aceita mais de uma opção; estatística conta pessoas distintas
+drop function if exists public.pr_estatisticas_turma();
+create function public.pr_estatisticas_turma()
+returns table (grupo text, opcao text, total int, pessoas int)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.pr_is_lider() then raise exception 'acesso restrito a líderes'; end if;
+  return query
+  with r as (
+    select g.user_id, 'estudo:' || a.key as grupo, x.opcao
+      from public.pr_progresso g join public.pr_perfis p on p.id = g.user_id and p.papel = 'jovem',
+           jsonb_each(case when jsonb_typeof(g.estado->'answers') = 'object' then g.estado->'answers' else '{}'::jsonb end) a,
+           lateral (select jsonb_array_elements_text(a.value) as opcao where jsonb_typeof(a.value) = 'array'
+                    union all select a.value #>> '{}' where jsonb_typeof(a.value) = 'string') x
+    union all
+    select g.user_id, 'raiox:' || x.key, x.value #>> '{}'
+      from public.pr_progresso g join public.pr_perfis p on p.id = g.user_id and p.papel = 'jovem',
+           jsonb_each(case when jsonb_typeof(g.estado->'raiox') = 'object' then g.estado->'raiox' else '{}'::jsonb end) x
+  ), t as (select r.grupo, count(distinct r.user_id)::int n from r group by r.grupo)
+  select r.grupo, r.opcao, count(*)::int, t.n
+    from r join t on t.grupo = r.grupo
+   where t.n >= 3
+   group by r.grupo, r.opcao, t.n;
+end $$;
+revoke execute on function public.pr_estatisticas_turma() from public, anon;
+grant execute on function public.pr_estatisticas_turma() to authenticated;

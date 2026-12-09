@@ -39,8 +39,11 @@ const bar = (pct, cls = 'from-indigo-500 to-purple-500') =>
 function normalize(e) {
   e = (e && typeof e === 'object') ? e : {};
   const o = k => (e[k] && typeof e[k] === 'object' && !Array.isArray(e[k])) ? e[k] : {};
+  const ans = o('answers');
+  if (ans.riscos && !Array.isArray(ans.riscos)) ans.riscos = [ans.riscos];
+  if (Array.isArray(ans.riscos) && !ans.riscos.length) delete ans.riscos;
   return {
-    v: 2, answers: o('answers'), notes: o('notes'), raiox: o('raiox'),
+    v: 2, answers: ans, notes: o('notes'), raiox: o('raiox'),
     done: Array.isArray(e.done) ? e.done.filter(n => Number.isInteger(n) && n >= 1 && n <= DIAS) : [],
     dayNotes: o('dayNotes'), weekNotes: o('weekNotes'), missao: o('missao'), sim: o('sim'),
     check: Object.assign({ c1: false, c2: false, sign: '', end: '' }, o('check')),
@@ -48,6 +51,9 @@ function normalize(e) {
     lider: e.lider || '', selos: o('selos')
   };
 }
+// perguntas em que dá para marcar mais de uma opção
+const MULTI = { riscos: true };
+const escolhas = id => { const v = E.answers[id]; return Array.isArray(v) ? v : v ? [v] : []; };
 function legacyImport() {
   // traz o progresso salvo pela primeira versão (só neste aparelho)
   const done = lsGet('pr_completed_days', []);
@@ -83,7 +89,7 @@ async function flush() {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && saveT && user) { clearTimeout(saveT); flush(); } });
 
 // ---------- contagens, sequência e selos ----------
-const estudoParts = () => PR.estudo.filter(q => E.answers[q.id]).length + (PR.raiox.every((_, i) => E.raiox[i]) ? 1 : 0);
+const estudoParts = () => PR.estudo.filter(q => escolhas(q.id).length).length + (PR.raiox.every((_, i) => E.raiox[i]) ? 1 : 0);
 const wid = (w, d) => (w - 1) * 7 + d;
 const weekCount = w => [1, 2, 3, 4, 5, 6, 7].filter(d => E.done.includes(wid(w, d))).length;
 const weekDone = w => weekCount(w) === 7;
@@ -341,7 +347,7 @@ function diagnose() {
     d = { title: 'Coração firme & tranquilo', desc: 'Você busca um relacionamento com base sólida em Deus, sem pressa e focado no propósito real. Continue guardando o coração e andando na luz.', color: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30' };
   const tips = [];
   const rt = { fe: 'Proteja seu tempo com Deus: oração e Bíblia antes do celular.', limites: 'Defina limites claros agora — a Semana 3 do desafio te ajuda nisso.', isolamento: 'Abra o jogo com seus pais ou líder; nada escondido (Semana 4).', foco: 'Mantenha estudos, sonhos e dons no lugar deles.', feridas: 'Trabalhe ciúmes e inseguranças com a Palavra (Semana 2).' };
-  if (rt[a.riscos]) tips.push(rt[a.riscos]);
+  escolhas('riscos').forEach(r => { if (rt[r]) tips.push(rt[r]); });
   if (r[1] && r[1] !== 'sim') tips.push('Treine uma conversa franca com seus pais ou líder — a aba Resumo traz um jeito simples de começar.');
   if (r[2] && r[2] !== 'sim') tips.push('Anote na Semana 3 os limites que você quer estabelecer desde já.');
   if (a.terreno === 'precisa_cuidar') tips.push('Comece preparando o terreno: fé, caráter, estudos e relação com seus pais.');
@@ -354,7 +360,7 @@ function renderEstudo() {
       <span class="text-[11px] ${i === V.step ? 'text-indigo-300 font-semibold' : 'text-slate-500'}">${n}</span></button>`).join('')}</div>`;
   let h = '';
   if (V.step < 4) {
-    const q = PR.estudo[V.step], sel = E.answers[q.id];
+    const q = PR.estudo[V.step], sels = escolhas(q.id), multi = !!MULTI[q.id];
     h = `<article class="bg-slate-900 rounded-2xl p-5 border border-slate-800 space-y-4 fade">
       <div class="flex items-center justify-between"><p class="text-xs text-slate-400 font-semibold">Parte ${V.step + 1} de 5</p>${ouvirBtn('estudo-' + (V.step + 1))}</div>
       <h3 class="font-bold text-xl text-slate-100 leading-tight">${q.title}</h3>
@@ -362,8 +368,9 @@ function renderEstudo() {
       <p class="text-sm text-slate-300 leading-relaxed">${q.text}</p>
       ${q.risks ? `<ul class="space-y-2">${q.risks.map(r => `<li class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-300 leading-relaxed"><strong class="text-slate-100">${r[0]}:</strong> ${r[1]}</li>`).join('')}</ul>` : ''}
       <p class="text-sm text-slate-100 font-semibold pt-1">${q.ask}</p>
-      <div class="space-y-2" role="radiogroup">${q.options.map(([t, l]) => `<button role="radio" aria-checked="${sel === t}" data-pick="${q.id}|${t}" class="w-full text-left p-3.5 rounded-xl border text-sm transition flex items-center justify-between gap-3 ${sel === t ? 'bg-indigo-600/20 border-indigo-500 text-indigo-100' : 'bg-slate-950 hover:bg-slate-800/50 border-slate-800 text-slate-300'}">
-          <span>${l}</span>${sel === t ? '<i data-lucide="check-circle-2" class="w-5 h-5 text-indigo-400 shrink-0"></i>' : '<span class="w-5 h-5 rounded-full border border-slate-700 shrink-0"></span>'}</button>`).join('')}</div>
+      ${multi ? '<p class="text-xs text-indigo-300 -mt-2">Pode marcar mais de uma opção.</p>' : ''}
+      <div class="space-y-2" role="${multi ? 'group' : 'radiogroup'}">${q.options.map(([t, l]) => { const on = sels.includes(t); return `<button role="${multi ? 'checkbox' : 'radio'}" aria-checked="${on}" data-pick="${q.id}|${t}" class="w-full text-left p-3.5 rounded-xl border text-sm transition flex items-center justify-between gap-3 ${on ? 'bg-indigo-600/20 border-indigo-500 text-indigo-100' : 'bg-slate-950 hover:bg-slate-800/50 border-slate-800 text-slate-300'}">
+          <span>${l}</span>${on ? `<i data-lucide="${multi ? 'square-check' : 'check-circle-2'}" class="w-5 h-5 text-indigo-400 shrink-0"></i>` : `<span class="w-5 h-5 ${multi ? 'rounded-md' : 'rounded-full'} border border-slate-700 shrink-0"></span>`}</button>`; }).join('')}</div>
       <label class="block text-xs text-slate-400">Escreva com suas palavras (só você vê)
         <textarea data-field="notes|${q.id}" rows="4" placeholder="Seja sincero(a)..." class="inp mt-1 resize-y">${esc(E.notes[q.id])}</textarea></label>
       ${estudoNav('Próximo')}</article>`;
@@ -483,7 +490,7 @@ function renderDilemas() {
 }
 
 // ---------- RESUMO / ENVIO AO LÍDER ----------
-const optLabel = (q, t) => { const o = q.options.find(x => x[0] === t); return o ? o[1] : '—'; };
+const optLabel = (q, t) => { const ts = Array.isArray(t) ? t : t ? [t] : []; const ls = ts.map(x => (q.options.find(o => o[0] === x) || [])[1]).filter(Boolean); return ls.length ? ls.join('; ') : '—'; };
 const partes = [
   ['progresso', 'Meu progresso', true], ['escolhas', 'Minhas escolhas no estudo', true], ['palavras', 'O que escrevi no estudo', false],
   ['raiox', 'Raio-X da sinceridade', true], ['semanas', 'Minhas reflexões das semanas', false], ['checkpoint', 'Checkpoint final', true]
@@ -604,13 +611,13 @@ function renderPainel() {
           <p class="text-xs ${parado(p) ? 'text-amber-300' : 'text-slate-500'}">Última leitura: ${ago(p.ultima_atividade)}</p>
         </button>`).join('') : `<p class="text-sm text-slate-400 text-center py-8">${jov.length ? 'Ninguém com esse nome.' : 'Nenhum jovem cadastrado ainda. Envie o link do app para a turma.'}</p>`}</div>`;
   } else if (V.ptab === 'turma') {
-    const g = {}; stats.forEach(s => { (g[s.grupo] = g[s.grupo] || {})[s.opcao] = s.total; });
-    const bloco = (titulo, opts, data) => { const tot = Object.values(data).reduce((a, b) => a + b, 0);
+    const g = {}, pes = {}; stats.forEach(s => { (g[s.grupo] = g[s.grupo] || {})[s.opcao] = s.total; if (s.pessoas) pes[s.grupo] = s.pessoas; });
+    const bloco = (titulo, opts, data, pessoas) => { const tot = pessoas || Object.values(data).reduce((a, b) => a + b, 0);
       return `<div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3"><p class="text-sm font-semibold text-slate-200">${titulo}</p>
         ${opts.map(([k, l]) => { const n = data[k] || 0, pc = Math.round(n / tot * 100); return `<div><div class="flex justify-between gap-3 text-xs text-slate-400 mb-1"><span>${l}</span><span class="font-bold text-slate-200 whitespace-nowrap">${n} • ${pc}%</span></div>${bar(pc, 'from-sky-400 to-indigo-500')}</div>`; }).join('')}
-        <p class="text-[11px] text-slate-500">${tot} respostas</p></div>`; };
+        <p class="text-[11px] text-slate-500">${tot} ${pessoas ? 'pessoas responderam' : 'respostas'}${pessoas && Object.values(data).reduce((a, b) => a + b, 0) > pessoas ? ' (cada uma pôde marcar mais de uma opção)' : ''}</p></div>`; };
     const blocos = [
-      ...PR.estudo.filter(q => g['estudo:' + q.id]).map(q => bloco(q.title, q.options, g['estudo:' + q.id])),
+      ...PR.estudo.filter(q => g['estudo:' + q.id]).map(q => bloco(q.title, q.options, g['estudo:' + q.id], pes['estudo:' + q.id])),
       ...PR.raiox.map((q, i) => g['raiox:' + i] ? bloco('Raio-X: ' + q, PR.raioxOpts, g['raiox:' + i]) : '').filter(Boolean),
       ...PR.scenarios.filter(s => turma && turma.dilemas && turma.dilemas[s.id]).map(s => bloco('Dilema: ' + s.title, s.choices.map((c, i) => [String(i), c[0]]), turma.dilemas[s.id]))
     ];
@@ -697,7 +704,12 @@ document.addEventListener('click', async e => {
   const d = t.dataset;
   if (d.go) { closeSheet(); go(d.go); }
   else if (d.step !== undefined) { V.step = Math.max(0, Math.min(5, +d.step)); render(); window.scrollTo({ top: 0 }); }
-  else if (d.pick) { const [id, v] = d.pick.split('|'); E.answers[id] = v; checkSelos(); save(); render(); }
+  else if (d.pick) {
+    const [id, v] = d.pick.split('|');
+    if (MULTI[id]) { const l = escolhas(id), i = l.indexOf(v); if (i > -1) l.splice(i, 1); else l.push(v); if (l.length) E.answers[id] = l; else delete E.answers[id]; }
+    else E.answers[id] = v;
+    checkSelos(); save(); render();
+  }
   else if (d.rx) { const [i, v] = d.rx.split('|'); E.raiox[i] = v; checkSelos(); save(); render(); }
   else if (d.week) { V.week = +d.week; render(); window.scrollTo({ top: 0 }); }
   else if (d.scen !== undefined) { V.scen = Math.max(0, Math.min(DILEMAS - 1, +d.scen)); render(); }
