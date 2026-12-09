@@ -161,17 +161,31 @@ function falar(text, btn, onEnd) {
   // alguns Android pausam a fila sozinhos; este empurrão mantém a fala andando
   const keep = setInterval(() => { if (!speechSynthesis.speaking) return clearInterval(keep); if (speechSynthesis.paused) speechSynthesis.resume(); }, 4000);
 }
-function speak(text, btn) {
-  if (!canSpeak) return;
+// áudios gravados com a voz "Dora" (iguais em qualquer aparelho); a voz do aparelho só entra se o áudio falhar
+const AUDIO_V = 1;
+const FALAS = PR.falas();
+let player = null;
+function pararTudo() { if (player) { player.pause(); player = null; } pararFala(); }
+function speak(id, btn) {
   const was = speakingBtn === btn;
-  pararFala();
+  pararTudo();
   if (was) return;
-  if (!vozes.length) carregarVozes();
   speakingBtn = btn; btn.classList.add('text-indigo-300');
-  falar(text, btn);
+  const fim = () => { if (speakingBtn === btn) { btn.classList.remove('text-indigo-300'); speakingBtn = null; } player = null; };
+  const a = new Audio(`audio/${id}.mp3?v=${AUDIO_V}`);
+  a.playbackRate = VOZ.rate; a.preservesPitch = true;
+  a.onended = fim;
+  let caiu = false;
+  const reserva = () => {
+    if (caiu) return; caiu = true; player = null;
+    if (canSpeak && FALAS[id]) { if (!vozes.length) carregarVozes(); falar(FALAS[id], btn); } else fim();
+  };
+  a.onerror = reserva;
+  player = a;
+  a.play().catch(err => { if (err && err.name === 'NotAllowedError') fim(); else reserva(); });
 }
-const ouvirBtn = (text, label = 'Ouvir') => canSpeak
-  ? `<button data-speak="${esc(text)}" aria-label="Ouvir em voz alta" class="min-h-[40px] px-3 rounded-lg bg-slate-800/80 text-slate-300 text-xs font-semibold inline-flex items-center gap-1.5"><i data-lucide="volume-2" class="w-4 h-4"></i>${label}</button>` : '';
+const ouvirBtn = (id, label = 'Ouvir') => FALAS[id]
+  ? `<button data-speak="${esc(id)}" aria-label="Ouvir em voz alta" class="min-h-[40px] px-3 rounded-lg bg-slate-800/80 text-slate-300 text-xs font-semibold inline-flex items-center gap-1.5"><i data-lucide="volume-2" class="w-4 h-4"></i>${label}</button>` : '';
 
 // ---------- cartão para stories ----------
 function wrapLines(ctx, text, max) {
@@ -233,7 +247,7 @@ function buildNav() {
 function go(id) {
   if (!tabsList().some(t => t[0] === id)) id = 'home';
   V.tab = id;
-  pararFala();
+  pararTudo();
   document.querySelectorAll('#nav [data-go]').forEach(b => {
     const on = b.dataset.go === id;
     b.classList.toggle('text-indigo-400', on); b.classList.toggle('text-slate-400', !on);
@@ -341,9 +355,8 @@ function renderEstudo() {
   let h = '';
   if (V.step < 4) {
     const q = PR.estudo[V.step], sel = E.answers[q.id];
-    const readAloud = [q.title, ...q.verses.map(v => `${v[0]} ${v[1]}.`), q.text, ...(q.risks || []).map(r => `${r[0]}: ${r[1]}`)].join(' ');
     h = `<article class="bg-slate-900 rounded-2xl p-5 border border-slate-800 space-y-4 fade">
-      <div class="flex items-center justify-between"><p class="text-xs text-slate-400 font-semibold">Parte ${V.step + 1} de 5</p>${ouvirBtn(readAloud)}</div>
+      <div class="flex items-center justify-between"><p class="text-xs text-slate-400 font-semibold">Parte ${V.step + 1} de 5</p>${ouvirBtn('estudo-' + (V.step + 1))}</div>
       <h3 class="font-bold text-xl text-slate-100 leading-tight">${q.title}</h3>
       ${q.verses.map(verseBox).join('')}
       <p class="text-sm text-slate-300 leading-relaxed">${q.text}</p>
@@ -357,7 +370,7 @@ function renderEstudo() {
   } else if (V.step === 4) {
     h = `<article class="bg-slate-900 rounded-2xl p-5 border border-slate-800 space-y-4 fade">
       <p class="text-xs text-slate-400 font-semibold">Parte 5 de 5</p>
-      <h3 class="font-bold text-xl text-slate-100 leading-tight">Raio-X da sinceridade</h3>
+      <div class="flex items-center justify-between gap-2"><h3 class="font-bold text-xl text-slate-100 leading-tight">Raio-X da sinceridade</h3>${ouvirBtn('raiox')}</div>
       <p class="text-sm text-slate-300">Responda diante de Deus.</p>
       ${PR.raiox.map((q, i) => `<div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2.5">
         <p class="text-sm text-slate-200 leading-relaxed">${q}</p>
@@ -376,7 +389,7 @@ function renderEstudo() {
         <h4 class="font-bold text-sm text-slate-200 flex items-center gap-1.5"><i data-lucide="compass" class="w-4 h-4 text-indigo-400"></i>Próximos passos</h4>
         <ul class="space-y-1.5 text-sm text-slate-300 list-disc pl-5">${d.tips.map(t => `<li>${t}</li>`).join('')}</ul></div>
       <div class="p-4 rounded-xl bg-gradient-to-br from-slate-950 to-indigo-950/40 border border-indigo-500/20 space-y-2">
-        <div class="flex items-center justify-between gap-2"><h4 class="font-bold text-sm text-indigo-200 flex items-center gap-1.5"><i data-lucide="hand-heart" class="w-4 h-4"></i>Oração final</h4>${ouvirBtn(PR.oracaoEstudo)}</div>
+        <div class="flex items-center justify-between gap-2"><h4 class="font-bold text-sm text-indigo-200 flex items-center gap-1.5"><i data-lucide="hand-heart" class="w-4 h-4"></i>Oração final</h4>${ouvirBtn('oracao-estudo')}</div>
         <p class="text-xs text-slate-400">Faça do seu jeito, com sinceridade.</p>
         <p class="text-sm text-slate-300 italic leading-relaxed">"${PR.oracaoEstudo}"</p></div>
       <div class="flex flex-col gap-2">
@@ -396,7 +409,7 @@ function renderTrilha() {
       <span class="flex items-center justify-center gap-1">${lock ? '<i data-lucide="lock" class="w-3.5 h-3.5"></i>' : weekDone(x.id) ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}Sem ${x.id}</span>
       <span class="block text-[11px] font-medium ${on ? 'text-indigo-100' : 'text-slate-500'}">${weekCount(x.id)}/7</span></button>`; }).join('')}</div>`;
   const intro = `<div class="bg-gradient-to-br from-slate-900 to-indigo-950/50 p-5 rounded-2xl border border-indigo-500/20 space-y-3">
-    <div class="flex items-center justify-between gap-2"><p class="text-xs font-bold text-indigo-300">Semana ${w.id} • 7 dias</p>${ouvirBtn(`${w.title}. ${w.idea} Missão prática: ${w.mission}`)}</div>
+    <div class="flex items-center justify-between gap-2"><p class="text-xs font-bold text-indigo-300">Semana ${w.id} • 7 dias</p>${ouvirBtn('semana-' + w.id)}</div>
     <h3 class="text-xl font-bold text-slate-100 leading-tight">${w.title}</h3>
     <p class="text-sm text-slate-400 -mt-1">${w.sub}</p>
     <p class="text-sm text-slate-300 leading-relaxed"><strong class="text-slate-100">Ideia central:</strong> ${w.idea}</p>
@@ -421,11 +434,11 @@ function renderTrilha() {
       <textarea data-field="${note}" rows="${d >= 6 ? 4 : 2}" placeholder="${ph}" class="inp resize-y">${esc(note.split('|').reduce((o, k) => (o || {})[k], E))}</textarea>${extra}</div>`;
   };
   const days = w.days.map(([ref, v], i) => dayCard(i + 1, `Dia ${i + 1}: ${ref}`,
-    `<div class="flex items-start gap-2"><p class="flex-1 text-sm text-slate-400 italic bg-slate-950/50 p-3 rounded-xl border border-slate-800/50">"${v}"</p>${ouvirBtn(`Dia ${i + 1}. Leitura: ${ref}. ${v}`, '')}</div>
+    `<div class="flex items-start gap-2"><p class="flex-1 text-sm text-slate-400 italic bg-slate-950/50 p-3 rounded-xl border border-slate-800/50">"${v}"</p>${ouvirBtn(`dia-${w.id}-${i + 1}`, '')}</div>
      <p class="text-xs text-slate-500">Leia o trecho inteiro na sua Bíblia: ${ref}.</p>`,
     `dayNotes|${wid(w.id, i + 1)}`, 'O que Deus falou com você nesta leitura?')).join('');
-  const missao = dayCard(6, 'Dia 6: Missão prática', `<p class="text-sm text-indigo-200 leading-relaxed">${w.mission}</p>`, `missao|${w.id}`, 'Como foi cumprir a missão?');
-  const reflexao = dayCard(7, 'Dia 7: Reflexão da semana', `<p class="text-sm text-purple-200 font-semibold leading-relaxed">${w.q}</p>`, `weekNotes|week_${w.id}`, 'Escreva com sinceridade...',
+  const missao = dayCard(6, 'Dia 6: Missão prática', `<div class="flex items-start gap-2"><p class="flex-1 text-sm text-indigo-200 leading-relaxed">${w.mission}</p>${ouvirBtn('missao-' + w.id, '')}</div>`, `missao|${w.id}`, 'Como foi cumprir a missão?');
+  const reflexao = dayCard(7, 'Dia 7: Reflexão da semana', `<div class="flex items-start gap-2"><p class="flex-1 text-sm text-purple-200 font-semibold leading-relaxed">${w.q}</p>${ouvirBtn('reflexao-' + w.id, '')}</div>`, `weekNotes|week_${w.id}`, 'Escreva com sinceridade...',
     weekDone(w.id) ? `<button data-card="${w.id}" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-sm font-bold flex items-center justify-center gap-2"><i data-lucide="image" class="w-4 h-4"></i>Gerar cartão para os stories</button>` : '');
   $('main').innerHTML = head('calendar', 'text-purple-400', 'Desafio 28 dias', 'Leituras curtas e missões práticas para ouvir a voz de Deus.') + tabs +
     `<div class="space-y-4 fade">${intro}${days}${missao}${reflexao}
@@ -450,7 +463,7 @@ function renderDilemas() {
   $('main').innerHTML = head('gamepad-2', 'text-pink-400', 'E se fosse com você?', 'Simule escolhas reais e veja o que a Bíblia diz.') + dots + `
     <article class="bg-slate-900 rounded-2xl p-5 border border-slate-800 space-y-4 fade">
       <div class="flex items-center justify-between text-xs text-slate-400 font-semibold"><span>Dilema ${V.scen + 1} de ${DILEMAS}</span><span class="text-pink-400">Situação real</span></div>
-      <h3 class="font-bold text-xl text-slate-100">${sc.title}</h3>
+      <div class="flex items-center justify-between gap-2"><h3 class="font-bold text-xl text-slate-100">${sc.title}</h3>${ouvirBtn('dilema-' + sc.id)}</div>
       <p class="p-3.5 bg-slate-950 rounded-xl border border-slate-800 text-sm text-slate-300 leading-relaxed">${sc.situation}</p>
       <p class="text-sm font-bold text-slate-300">O que você faria?</p>
       <div class="space-y-2">${sc.choices.map((c, i) => {
@@ -459,7 +472,7 @@ function renderDilemas() {
           ${chosen !== undefined && pct !== null ? `<span class="absolute inset-y-0 left-0 bg-white/5" style="width:${pct}%"></span>` : ''}
           <span class="relative flex justify-between gap-3"><span>${c[0]}</span>${chosen !== undefined && pct !== null ? `<span class="font-bold text-xs whitespace-nowrap">${pct}%</span>` : ''}</span></button>`; }).join('')}</div>
       ${chosen !== undefined ? `<div class="p-4 rounded-xl border text-sm leading-relaxed space-y-1.5 ${col[sc.choices[chosen][2]]}">
-        <p class="font-bold flex items-center gap-1.5"><i data-lucide="${sc.choices[chosen][2] === 'success' ? 'check-circle' : 'alert-triangle'}" class="w-4 h-4"></i>Feedback bíblico</p>
+        <div class="flex items-center justify-between gap-2"><p class="font-bold flex items-center gap-1.5"><i data-lucide="${sc.choices[chosen][2] === 'success' ? 'check-circle' : 'alert-triangle'}" class="w-4 h-4"></i>Feedback bíblico</p>${ouvirBtn(`dilema-${sc.id}-${chosen}`, '')}</div>
         <p>${sc.choices[chosen][1]}</p></div>
         <p class="text-xs text-slate-500">${tot ? `As porcentagens mostram o que a turma escolheu (${tot} respostas, sem nomes).` : 'Quando 3 ou mais jovens responderem, você vê o que a turma escolheu.'}</p>` : ''}
       <div class="flex items-center justify-between pt-3 border-t border-slate-800">
@@ -527,7 +540,7 @@ function renderResumo() {
     </div>
 
     <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
-      <div class="flex items-center justify-between gap-2"><h4 class="font-bold text-sm text-slate-200">Oração do coração preparado</h4>${ouvirBtn(PR.oracaoFinal)}</div>
+      <div class="flex items-center justify-between gap-2"><h4 class="font-bold text-sm text-slate-200">Oração do coração preparado</h4>${ouvirBtn('oracao-final')}</div>
       <p class="text-sm text-slate-400 italic leading-relaxed">"${PR.oracaoFinal}"</p></div>
     <figure class="p-5 rounded-2xl bg-gradient-to-r from-slate-900 to-indigo-950/40 border border-slate-800 text-center space-y-2">
       <blockquote class="text-sm text-slate-300 italic">"Lâmpada para os meus pés é a tua palavra, e luz para o meu caminho."</blockquote>
@@ -646,22 +659,17 @@ function openConta() {
     <label class="block text-xs text-slate-400">Seu nome<input id="c-nome" type="text" value="${esc(perfil.nome)}" class="inp mt-1"></label>
     <label class="block text-xs text-slate-400">Seu líder / mentor(a)<input id="c-lider" type="text" value="${esc(E.lider)}" class="inp mt-1"></label>
     <label class="block text-xs text-slate-400">Data de início<input id="c-inicio" type="date" value="${esc(E.inicio)}" class="inp mt-1 [color-scheme:dark]"></label>
-    ${canSpeak ? `<div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
-      <p class="text-sm font-semibold text-slate-200 flex items-center gap-2"><i data-lucide="volume-2" class="w-4 h-4 text-indigo-400"></i>Voz da leitura</p>
-      <label class="block text-xs text-slate-400">Voz<select id="c-voz" class="inp mt-1">${vozes.length ? vozes.map((v, i) => `<option value="${esc(v.name)}" ${v === vozAtual() ? 'selected' : ''}>${esc(v.name.replace(/Microsoft |Google /, ''))}${i === 0 ? ' (recomendada)' : ''}</option>`).join('') : '<option value="">Voz padrão do aparelho</option>'}</select></label>
-      <label class="block text-xs text-slate-400">Velocidade: <span id="c-rate-t">${VOZ.rate.toFixed(2).replace('.', ',')}x</span><input id="c-rate" type="range" min="0.8" max="1.2" step="0.05" value="${VOZ.rate}" class="w-full mt-2 accent-indigo-500"></label>
+    <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+      <p class="text-sm font-semibold text-slate-200 flex items-center gap-2"><i data-lucide="volume-2" class="w-4 h-4 text-indigo-400"></i>Leitura em voz alta</p>
+      <label class="block text-xs text-slate-400">Velocidade: <span id="c-rate-t">${VOZ.rate.toFixed(2).replace('.', ',')}x</span><input id="c-rate" type="range" min="0.8" max="1.3" step="0.05" value="${VOZ.rate}" class="w-full mt-2 accent-indigo-500"></label>
       <button id="c-testar" type="button" class="w-full py-2.5 rounded-lg bg-slate-800 text-slate-200 text-sm font-semibold">Ouvir exemplo</button>
-      <p class="text-[11px] text-slate-500 leading-relaxed">As vozes vêm do próprio aparelho. As mais naturais: no computador, abrir o app no <strong class="text-slate-300">Microsoft Edge</strong> (vozes Francisca e Thalita); no Android, Configurações → Acessibilidade → Saída de texto para fala → Google → baixar "Português (Brasil)"; no iPhone, Ajustes → Acessibilidade → Conteúdo Falado → Vozes → Português (Brasil) → baixar Luciana (Aprimorada).</p>
-    </div>` : ''}
+    </div>
     <button id="c-salvar" class="w-full py-3 rounded-xl bg-indigo-600 text-white text-sm font-bold">Salvar</button>
     <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400 leading-relaxed"><strong class="text-slate-200">Instalar no celular:</strong> no Android, toque nos três pontinhos do navegador e em "Instalar app". No iPhone, toque em Compartilhar e em "Adicionar à Tela de Início".</div>
     <button id="c-sair" class="w-full py-3 rounded-xl bg-slate-800 text-slate-200 text-sm font-semibold flex items-center justify-center gap-2"><i data-lucide="log-out" class="w-4 h-4"></i>Sair</button>
     <button id="c-zerar" class="w-full py-3 rounded-xl text-rose-300 text-sm font-semibold">Recomeçar do zero</button></div>`);
-  if ($('c-voz')) {
-    const aplicar = () => { VOZ.nome = $('c-voz').value; VOZ.rate = +$('c-rate').value; lsSet('pr2_voz', VOZ); $('c-rate-t').textContent = VOZ.rate.toFixed(2).replace('.', ',') + 'x'; };
-    $('c-voz').addEventListener('change', aplicar); $('c-rate').addEventListener('input', aplicar);
-    $('c-testar').addEventListener('click', e => { aplicar(); pararFala(); speakingBtn = e.target; falar('Oi! Eu vou ler o estudo com você. Acima de tudo, guarde o seu coração, pois dele depende toda a sua vida.', e.target); });
-  }
+  $('c-rate').addEventListener('input', () => { VOZ.rate = +$('c-rate').value; lsSet('pr2_voz', VOZ); $('c-rate-t').textContent = VOZ.rate.toFixed(2).replace('.', ',') + 'x'; if (player) player.playbackRate = VOZ.rate; });
+  $('c-testar').addEventListener('click', e => speak('exemplo', e.target));
   $('c-salvar').addEventListener('click', async () => {
     const nome = $('c-nome').value.trim().slice(0, 80);
     E.lider = $('c-lider').value.trim().slice(0, 80); E.inicio = $('c-inicio').value || E.inicio; save();

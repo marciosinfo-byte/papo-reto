@@ -127,3 +127,26 @@ PR.selos = [
   ['dilemas','Decisões maduras','Respondeu os 8 dilemas','gamepad-2'],
   ['checkpoint','Coração preparado','Fez o checkpoint final','badge-check']
 ];
+
+// Textos narrados (os áudios ficam em audio/<id>.mp3, gerados com a voz "Dora")
+PR.falas = () => {
+  const f = {};
+  PR.estudo.forEach((q, i) => {
+    f['estudo-' + (i + 1)] = [q.title + '.', ...q.verses.map(v => `${v[0]} ${v[1]}.`), q.text, ...(q.risks || []).map(r => `${r[0]}: ${r[1]}`), q.ask].join(' ');
+  });
+  f['raiox'] = 'Raio-X da sinceridade. Responda diante de Deus. ' + PR.raiox.join(' ');
+  f['oracao-estudo'] = PR.oracaoEstudo;
+  f['oracao-final'] = PR.oracaoFinal;
+  PR.weeks.forEach(w => {
+    f['semana-' + w.id] = `Semana ${w.id}: ${w.title}. ${w.sub}. ${w.idea} Missão prática: ${w.mission}`;
+    w.days.forEach((d, i) => { f[`dia-${w.id}-${i + 1}`] = `Dia ${i + 1}. Leitura de hoje: ${d[0]}. ${d[1]}`; });
+    f['missao-' + w.id] = 'Dia 6. Missão prática. ' + w.mission;
+    f['reflexao-' + w.id] = 'Dia 7. Reflexão da semana. ' + w.q;
+  });
+  PR.scenarios.forEach(s => {
+    f['dilema-' + s.id] = `${s.title}. ${s.situation} O que você faria?`;
+    s.choices.forEach((c, i) => { f[`dilema-${s.id}-${i}`] = c[1]; });
+  });
+  f['exemplo'] = 'Oi! Eu vou ler o estudo com você. Acima de tudo, guarde o seu coração, pois dele depende toda a sua vida.';
+  return f;
+};
