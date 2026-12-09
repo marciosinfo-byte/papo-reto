@@ -117,23 +117,57 @@ function celebrate(s) {
     <button data-close class="w-full py-3 rounded-xl bg-slate-800 text-slate-200 text-sm font-semibold">Continuar</button></div>`);
 }
 
-// ---------- áudio (voz do navegador) ----------
+// ---------- áudio (voz do navegador, a mais humana disponível) ----------
 const canSpeak = 'speechSynthesis' in window;
-let speakingBtn = null;
-function speak(text, btn) {
+let speakingBtn = null, vozes = [];
+const VOZ = Object.assign({ nome: '', rate: 1 }, lsGet('pr2_voz', {}));
+const FEM = ['francisca', 'thalita', 'leila', 'yara', 'manuela', 'giovanna', 'elza', 'brenda', 'leticia', 'luciana', 'fernanda', 'vitoria', 'raquel', 'camila', 'joana', 'maria', 'helena', 'female', 'feminina', 'mulher', 'google português do brasil', 'x-afs', 'x-pte'];
+const MASC = ['antonio', 'antônio', 'daniel', 'donato', 'fabio', 'fábio', 'humberto', 'julio', 'júlio', 'nicolau', 'valerio', 'valério', 'felipe', 'ricardo', 'male', 'masculin', 'x-ptd', 'x-ptc'];
+function notaVoz(v) {
+  const n = (v.name + ' ' + v.voiceURI).toLowerCase(); let s;
+  if (/pt[-_]br/i.test(v.lang)) s = 100; else if (/^pt/i.test(v.lang)) s = 30; else return -1;
+  if (/natural|neural|online|enhanced|premium|aprimorad|network|wavenet/.test(n)) s += 60;
+  if (FEM.some(f => n.includes(f))) s += 35;
+  if (MASC.some(m => n.includes(m))) s -= 80;
+  if (/google/.test(n)) s += 15;
+  if (/compact|eloquence|espeak/.test(n)) s -= 40;
+  return s;
+}
+function carregarVozes() {
   if (!canSpeak) return;
-  const was = speakingBtn === btn;
+  vozes = speechSynthesis.getVoices().map(v => ({ v, n: notaVoz(v) })).filter(x => x.n >= 0).sort((a, b) => b.n - a.n).map(x => x.v);
+}
+if (canSpeak) { carregarVozes(); speechSynthesis.addEventListener('voiceschanged', carregarVozes); }
+const vozAtual = () => vozes.find(v => v.name === VOZ.nome) || vozes[0] || null;
+function pararFala() {
+  if (!canSpeak) return;
   speechSynthesis.cancel();
   if (speakingBtn) speakingBtn.classList.remove('text-indigo-300');
   speakingBtn = null;
+}
+// fala em frases curtas: soa mais natural (pausas) e evita o corte do Chrome em textos longos
+function falar(text, btn, onEnd) {
+  const frases = String(text).replace(/\s+/g, ' ').match(/[^.!?;:]+[.!?;:]*["”']?\s*/g) || [text];
+  const voz = vozAtual();
+  frases.forEach((f, i) => {
+    const t = f.trim(); if (!t) return;
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = voz ? voz.lang : 'pt-BR'; if (voz) u.voice = voz;
+    u.rate = VOZ.rate; u.pitch = 1.04; u.volume = 1;
+    if (i === frases.length - 1) u.onend = u.onerror = () => { if (speakingBtn === btn) pararFala(); if (onEnd) onEnd(); };
+    speechSynthesis.speak(u);
+  });
+  // alguns Android pausam a fila sozinhos; este empurrão mantém a fala andando
+  const keep = setInterval(() => { if (!speechSynthesis.speaking) return clearInterval(keep); if (speechSynthesis.paused) speechSynthesis.resume(); }, 4000);
+}
+function speak(text, btn) {
+  if (!canSpeak) return;
+  const was = speakingBtn === btn;
+  pararFala();
   if (was) return;
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'pt-BR'; u.rate = 0.95;
-  const v = speechSynthesis.getVoices().find(x => /pt(-|_)BR/i.test(x.lang));
-  if (v) u.voice = v;
-  u.onend = () => { if (speakingBtn) speakingBtn.classList.remove('text-indigo-300'); speakingBtn = null; };
+  if (!vozes.length) carregarVozes();
   speakingBtn = btn; btn.classList.add('text-indigo-300');
-  speechSynthesis.speak(u);
+  falar(text, btn);
 }
 const ouvirBtn = (text, label = 'Ouvir') => canSpeak
   ? `<button data-speak="${esc(text)}" aria-label="Ouvir em voz alta" class="min-h-[40px] px-3 rounded-lg bg-slate-800/80 text-slate-300 text-xs font-semibold inline-flex items-center gap-1.5"><i data-lucide="volume-2" class="w-4 h-4"></i>${label}</button>` : '';
@@ -198,7 +232,7 @@ function buildNav() {
 function go(id) {
   if (!tabsList().some(t => t[0] === id)) id = 'home';
   V.tab = id;
-  if (canSpeak) speechSynthesis.cancel();
+  pararFala();
   document.querySelectorAll('#nav [data-go]').forEach(b => {
     const on = b.dataset.go === id;
     b.classList.toggle('text-indigo-400', on); b.classList.toggle('text-slate-400', !on);
@@ -611,10 +645,22 @@ function openConta() {
     <label class="block text-xs text-slate-400">Seu nome<input id="c-nome" type="text" value="${esc(perfil.nome)}" class="inp mt-1"></label>
     <label class="block text-xs text-slate-400">Seu líder / mentor(a)<input id="c-lider" type="text" value="${esc(E.lider)}" class="inp mt-1"></label>
     <label class="block text-xs text-slate-400">Data de início<input id="c-inicio" type="date" value="${esc(E.inicio)}" class="inp mt-1 [color-scheme:dark]"></label>
+    ${canSpeak ? `<div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+      <p class="text-sm font-semibold text-slate-200 flex items-center gap-2"><i data-lucide="volume-2" class="w-4 h-4 text-indigo-400"></i>Voz da leitura</p>
+      <label class="block text-xs text-slate-400">Voz<select id="c-voz" class="inp mt-1">${vozes.length ? vozes.map((v, i) => `<option value="${esc(v.name)}" ${v === vozAtual() ? 'selected' : ''}>${esc(v.name.replace(/Microsoft |Google /, ''))}${i === 0 ? ' (recomendada)' : ''}</option>`).join('') : '<option value="">Voz padrão do aparelho</option>'}</select></label>
+      <label class="block text-xs text-slate-400">Velocidade: <span id="c-rate-t">${VOZ.rate.toFixed(2).replace('.', ',')}x</span><input id="c-rate" type="range" min="0.8" max="1.2" step="0.05" value="${VOZ.rate}" class="w-full mt-2 accent-indigo-500"></label>
+      <button id="c-testar" type="button" class="w-full py-2.5 rounded-lg bg-slate-800 text-slate-200 text-sm font-semibold">Ouvir exemplo</button>
+      <p class="text-[11px] text-slate-500 leading-relaxed">As vozes vêm do próprio aparelho. As mais naturais: no computador, abrir o app no <strong class="text-slate-300">Microsoft Edge</strong> (vozes Francisca e Thalita); no Android, Configurações → Acessibilidade → Saída de texto para fala → Google → baixar "Português (Brasil)"; no iPhone, Ajustes → Acessibilidade → Conteúdo Falado → Vozes → Português (Brasil) → baixar Luciana (Aprimorada).</p>
+    </div>` : ''}
     <button id="c-salvar" class="w-full py-3 rounded-xl bg-indigo-600 text-white text-sm font-bold">Salvar</button>
     <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400 leading-relaxed"><strong class="text-slate-200">Instalar no celular:</strong> no Android, toque nos três pontinhos do navegador e em "Instalar app". No iPhone, toque em Compartilhar e em "Adicionar à Tela de Início".</div>
     <button id="c-sair" class="w-full py-3 rounded-xl bg-slate-800 text-slate-200 text-sm font-semibold flex items-center justify-center gap-2"><i data-lucide="log-out" class="w-4 h-4"></i>Sair</button>
     <button id="c-zerar" class="w-full py-3 rounded-xl text-rose-300 text-sm font-semibold">Recomeçar do zero</button></div>`);
+  if ($('c-voz')) {
+    const aplicar = () => { VOZ.nome = $('c-voz').value; VOZ.rate = +$('c-rate').value; lsSet('pr2_voz', VOZ); $('c-rate-t').textContent = VOZ.rate.toFixed(2).replace('.', ',') + 'x'; };
+    $('c-voz').addEventListener('change', aplicar); $('c-rate').addEventListener('input', aplicar);
+    $('c-testar').addEventListener('click', e => { aplicar(); pararFala(); speakingBtn = e.target; falar('Oi! Eu vou ler o estudo com você. Acima de tudo, guarde o seu coração, pois dele depende toda a sua vida.', e.target); });
+  }
   $('c-salvar').addEventListener('click', async () => {
     const nome = $('c-nome').value.trim().slice(0, 80);
     E.lider = $('c-lider').value.trim().slice(0, 80); E.inicio = $('c-inicio').value || E.inicio; save();

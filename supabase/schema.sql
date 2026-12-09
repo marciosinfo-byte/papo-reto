@@ -177,3 +177,36 @@ grant execute on function public.pr_painel_jovens(), public.pr_estatisticas_turm
 
 -- PRIMEIRO LÍDER: depois de se cadastrar no app, rode (trocando o e-mail):
 -- update public.pr_perfis set papel = 'lider' where id = (select id from auth.users where email = 'seu@email.com');
+
+-- CORREÇÃO (09/12): datas vazias no estado não quebram mais o painel
+create or replace function public.pr_data(t text)
+returns date language plpgsql immutable set search_path = public as $$
+begin
+  if t is null or t !~ '^\d{4}-\d{2}-\d{2}' then return null; end if;
+  return left(t, 10)::date;
+exception when others then return null;
+end $$;
+revoke execute on function public.pr_data(text) from public, anon;
+
+create or replace function public.pr_painel_jovens()
+returns table (id uuid, nome text, papel text, criado_em timestamptz, estudo int, desafio int,
+               dilemas int, sequencia int, ultima_atividade date, atualizado_em timestamptz,
+               checkpoint boolean, envios_nao_lidos int, total_envios int)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.pr_is_lider() then raise exception 'acesso restrito a líderes'; end if;
+  return query
+  select p.id, p.nome, p.papel, p.criado_em,
+         public.pr_estudo_partes(g.estado),
+         case when jsonb_typeof(g.estado->'done') = 'array' then jsonb_array_length(g.estado->'done') else 0 end,
+         case when jsonb_typeof(g.estado->'sim') = 'object' then (select count(*)::int from jsonb_object_keys(g.estado->'sim')) else 0 end,
+         case when public.pr_data(g.estado->>'ultimo') >= (now() at time zone 'America/Sao_Paulo')::date - 1
+              then coalesce(nullif(g.estado->>'seq', '')::int, 0) else 0 end,
+         public.pr_data(g.estado->>'ultimo'),
+         g.atualizado_em,
+         coalesce((g.estado->'check'->>'c1') = 'true', false) and coalesce((g.estado->'check'->>'c2') = 'true', false),
+         (select count(*)::int from public.pr_envios v where v.user_id = p.id and not v.lido),
+         (select count(*)::int from public.pr_envios v where v.user_id = p.id)
+  from public.pr_perfis p left join public.pr_progresso g on g.user_id = p.id
+  order by p.nome;
+end $$;
