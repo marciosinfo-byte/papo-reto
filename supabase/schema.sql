@@ -237,3 +237,44 @@ begin
 end $$;
 revoke execute on function public.pr_estatisticas_turma() from public, anon;
 grant execute on function public.pr_estatisticas_turma() to authenticated;
+-- Novos estudos e desafios (criados pelos líderes no app)
+create table if not exists public.pr_trilhas (
+  id uuid primary key default gen_random_uuid(),
+  tipo text not null default 'desafio' check (tipo in ('desafio','estudo')),
+  titulo text not null check (char_length(titulo) between 1 and 120),
+  descricao text not null default '' check (char_length(descricao) <= 2000),
+  dias jsonb not null default '[]'::jsonb check (jsonb_typeof(dias) = 'array' and jsonb_array_length(dias) <= 60),
+  publicada boolean not null default false,
+  ordem int not null default 100,
+  criado_por uuid references auth.users(id) on delete set null default auth.uid(),
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now()
+);
+alter table public.pr_trilhas enable row level security;
+drop policy if exists "ver trilhas publicadas" on public.pr_trilhas;
+create policy "ver trilhas publicadas" on public.pr_trilhas for select to authenticated
+  using ((publicada and exists (select 1 from public.pr_perfis where id = auth.uid())) or public.pr_is_lider());
+drop policy if exists "lider cria trilha" on public.pr_trilhas;
+create policy "lider cria trilha" on public.pr_trilhas for insert to authenticated with check (public.pr_is_lider());
+drop policy if exists "lider edita trilha" on public.pr_trilhas;
+create policy "lider edita trilha" on public.pr_trilhas for update to authenticated using (public.pr_is_lider()) with check (public.pr_is_lider());
+drop policy if exists "lider apaga trilha" on public.pr_trilhas;
+create policy "lider apaga trilha" on public.pr_trilhas for delete to authenticated using (public.pr_is_lider());
+revoke all on public.pr_trilhas from anon;
+grant select, insert, update, delete on public.pr_trilhas to authenticated;
+
+-- progresso de cada jovem em cada trilha (só contagens, sem anotações)
+create or replace function public.pr_painel_trilhas()
+returns table (trilha_id uuid, user_id uuid, feitos int)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.pr_is_lider() then raise exception 'acesso restrito a líderes'; end if;
+  return query
+  select (t.key)::uuid, g.user_id,
+         case when jsonb_typeof(t.value->'done') = 'array' then jsonb_array_length(t.value->'done') else 0 end
+    from public.pr_progresso g,
+         jsonb_each(case when jsonb_typeof(g.estado->'trilhas') = 'object' then g.estado->'trilhas' else '{}'::jsonb end) t
+   where t.key ~ '^[0-9a-f-]{36}$';
+end $$;
+revoke execute on function public.pr_painel_trilhas() from public, anon;
+grant execute on function public.pr_painel_trilhas() to authenticated;

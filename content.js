@@ -150,3 +150,29 @@ PR.falas = () => {
   f['exemplo'] = 'Oi! Eu vou ler o estudo com você. Acima de tudo, guarde o seu coração, pois dele depende toda a sua vida.';
   return f;
 };
+
+// Livros da Bíblia: [arquivo, nome, código do Bible.com, abreviações aceitas na busca]
+PR.livros = [
+  ['Gen','Gênesis','GEN','gn gen'],['Exod','Êxodo','EXO','ex exo'],['Lev','Levítico','LEV','lv lev'],['Num','Números','NUM','nm num'],['Deut','Deuteronômio','DEU','dt deut'],
+  ['Josh','Josué','JOS','js jos'],['Judg','Juízes','JDG','jz jui'],['Ruth','Rute','RUT','rt'],['1Sam','1 Samuel','1SA','1sm 1 sm'],['2Sam','2 Samuel','2SA','2sm 2 sm'],
+  ['1Kgs','1 Reis','1KI','1rs 1 rs'],['2Kgs','2 Reis','2KI','2rs 2 rs'],['1Chr','1 Crônicas','1CH','1cr 1 cr'],['2Chr','2 Crônicas','2CH','2cr 2 cr'],['Ezra','Esdras','EZR','ed esd'],
+  ['Neh','Neemias','NEH','ne nee'],['Esth','Ester','EST','et est'],['Job','Jó','JOB','jo job'],['Ps','Salmos','PSA','sl salmo'],['Prov','Provérbios','PRO','pv prov'],
+  ['Eccl','Eclesiastes','ECC','ec ecl'],['Song','Cânticos','SNG','ct cantares cantico'],['Isa','Isaías','ISA','is isa'],['Jer','Jeremias','JER','jr jer'],['Lam','Lamentações','LAM','lm lam'],
+  ['Ezek','Ezequiel','EZK','ez eze'],['Dan','Daniel','DAN','dn dan'],['Hos','Oseias','HOS','os ose'],['Joel','Joel','JOL','jl'],['Amos','Amós','AMO','am'],
+  ['Obad','Obadias','OBA','ob obd'],['Jonah','Jonas','JON','jn jon'],['Mic','Miqueias','MIC','mq miq'],['Nah','Naum','NAM','na'],['Hab','Habacuque','HAB','hc hab'],
+  ['Zeph','Sofonias','ZEP','sf sof'],['Hag','Ageu','HAG','ag'],['Zech','Zacarias','ZEC','zc zac'],['Mal','Malaquias','MAL','ml mal'],
+  ['Matt','Mateus','MAT','mt mat'],['Mark','Marcos','MRK','mc mar'],['Luke','Lucas','LUK','lc luc'],['John','João','JHN','joao'],['Acts','Atos','ACT','at'],
+  ['Rom','Romanos','ROM','rm rom'],['1Cor','1 Coríntios','1CO','1co 1 co 1cor'],['2Cor','2 Coríntios','2CO','2co 2 co 2cor'],['Gal','Gálatas','GAL','gl gal'],['Eph','Efésios','EPH','ef efe'],
+  ['Phil','Filipenses','PHP','fp fl fil'],['Col','Colossenses','COL','cl col'],['1Thess','1 Tessalonicenses','1TH','1ts 1 ts'],['2Thess','2 Tessalonicenses','2TH','2ts 2 ts'],['1Tim','1 Timóteo','1TI','1tm 1 tm'],
+  ['2Tim','2 Timóteo','2TI','2tm 2 tm'],['Titus','Tito','TIT','tt'],['Phlm','Filemom','PHM','fm flm'],['Heb','Hebreus','HEB','hb heb'],['Jas','Tiago','JAS','tg'],
+  ['1Pet','1 Pedro','1PE','1pe 1 pe'],['2Pet','2 Pedro','2PE','2pe 2 pe'],['1John','1 João','1JN','1jo 1 jo'],['2John','2 João','2JN','2jo 2 jo'],['3John','3 João','3JN','3jo 3 jo'],
+  ['Jude','Judas','JUD','jd'],['Rev','Apocalipse','REV','ap apoc']
+];
+PR.capitulos = {Gen:50,Exod:40,Lev:27,Num:36,Deut:34,Josh:24,Judg:21,Ruth:4,'1Sam':31,'2Sam':24,'1Kgs':22,'2Kgs':25,'1Chr':29,'2Chr':36,Ezra:10,Neh:13,Esth:10,Job:42,Ps:150,Prov:31,Eccl:12,Song:8,Isa:66,Jer:52,Lam:5,Ezek:48,Dan:12,Hos:14,Joel:3,Amos:9,Obad:1,Jonah:4,Mic:7,Nah:3,Hab:3,Zeph:3,Hag:2,Zech:14,Mal:4,Matt:28,Mark:16,Luke:24,John:21,Acts:28,Rom:16,'1Cor':16,'2Cor':13,Gal:6,Eph:6,Phil:4,Col:4,'1Thess':5,'2Thess':3,'1Tim':6,'2Tim':4,Titus:3,Phlm:1,Heb:13,Jas:5,'1Pet':5,'2Pet':3,'1John':5,'2John':1,'3John':1,Jude:1,Rev:22};
+// Versões para ler fora do app (texto com direitos autorais: abre no site oficial do Bible.com)
+PR.versoesExternas = [
+  ['NVT', 1930, 'Nova Versão Transformadora', 'linguagem atual, ótima para começar'],
+  ['NTLH', 211, 'Nova Tradução na Linguagem de Hoje', 'a mais simples de entender'],
+  ['NVI', 129, 'Nova Versão Internacional', 'equilíbrio entre clareza e fidelidade']
+];
+PR.bibliaCredito = 'Texto bíblico: Bíblia Livre (BLIVRE), Copyright © 2018 Diego Santos, Mario Sérgio e Marco Teles. Licença Creative Commons Atribuição 4.0 Brasil.';

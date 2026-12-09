@@ -17,7 +17,7 @@ const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === 
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
 let sb = null, user = null, perfil = null, E = null, turma = null, recovering = false;
-const V = { tab: 'home', step: 0, week: 1, scen: 0, ptab: 'jovens', busca: '' };
+const V = { tab: 'home', step: 0, week: 1, scen: 0, ptab: 'jovens', busca: '', trilha: null, bib: null };
 const DIAS = 28, DILEMAS = PR.scenarios.length;
 
 // ---------- utilidades de interface ----------
@@ -48,7 +48,7 @@ function normalize(e) {
     dayNotes: o('dayNotes'), weekNotes: o('weekNotes'), missao: o('missao'), sim: o('sim'),
     check: Object.assign({ c1: false, c2: false, sign: '', end: '' }, o('check')),
     seq: e.seq || 0, melhorSeq: e.melhorSeq || 0, ultimo: e.ultimo || '', inicio: e.inicio || today(),
-    lider: e.lider || '', selos: o('selos')
+    lider: e.lider || '', selos: o('selos'), biblia: o('biblia'), marcados: o('marcados'), trilhas: o('trilhas')
   };
 }
 // perguntas em que dá para marcar mais de uma opção
@@ -240,7 +240,7 @@ async function makeCard(w) {
 
 // ---------- navegação ----------
 function tabsList() {
-  const t = [['home', 'home', 'Início'], ['estudo', 'heart-pulse', 'Estudo'], ['trilha', 'calendar', 'Trilha'], ['dilemas', 'gamepad-2', 'Dilemas'], ['resumo', 'clipboard-check', 'Resumo']];
+  const t = [['home', 'home', 'Início'], ['estudo', 'heart-pulse', 'Estudo'], ['trilha', 'calendar', 'Desafios'], ['biblia', 'book-open', 'Bíblia'], ['dilemas', 'gamepad-2', 'Dilemas'], ['resumo', 'clipboard-check', 'Resumo']];
   if (perfil && perfil.papel === 'lider') t.push(['painel', 'layout-dashboard', 'Painel']);
   return t;
 }
@@ -248,7 +248,7 @@ function buildNav() {
   const t = tabsList();
   $('nav').style.gridTemplateColumns = `repeat(${t.length},minmax(0,1fr))`;
   $('nav').innerHTML = t.map(([id, ic, l]) =>
-    `<button data-go="${id}" class="flex flex-col items-center justify-center min-h-[48px] text-slate-400 transition-colors"><i data-lucide="${ic}" class="w-5 h-5"></i><span class="text-[11px] font-medium mt-0.5">${l}</span></button>`).join('');
+    `<button data-go="${id}" class="flex flex-col items-center justify-center min-h-[48px] text-slate-400 transition-colors"><i data-lucide="${ic}" class="w-5 h-5"></i><span class="text-[10.5px] font-medium mt-0.5 truncate max-w-full">${l}</span></button>`).join('');
 }
 function go(id) {
   if (!tabsList().some(t => t[0] === id)) id = 'home';
@@ -266,7 +266,7 @@ function render() {
   const s = seqNow(), chip = $('streak-chip');
   chip.classList.toggle('hidden', !s); chip.classList.toggle('flex', !!s);
   chip.querySelector('span').textContent = s;
-  ({ home: renderHome, estudo: renderEstudo, trilha: renderTrilha, dilemas: renderDilemas, resumo: renderResumo, painel: renderPainel })[V.tab]();
+  ({ home: renderHome, estudo: renderEstudo, trilha: renderTrilhaHub, biblia: renderBiblia, dilemas: renderDilemas, resumo: renderResumo, painel: renderPainel })[V.tab]();
   icons();
 }
 const head = (ic, cor, t, sub) => `<div class="border-b border-slate-800 pb-3 mb-4"><h2 class="font-bold text-lg text-slate-100 flex items-center gap-2"><i data-lucide="${ic}" class="w-5 h-5 ${cor}"></i>${t}</h2><p class="text-xs text-slate-400">${sub}</p></div>`;
@@ -306,6 +306,15 @@ function renderHome() {
       ${bar(tj.dias / (tj.jovens * 28) * 100, 'from-emerald-400 to-teal-500')}
       <p class="text-xs text-slate-400">${tj.jovens} ${tj.jovens === 1 ? 'jovem' : 'jovens'} na jornada. Ninguém aparece por nome.</p>
     </div>` : ''}
+
+    ${trilhasVisiveis().length ? `<div class="rounded-2xl p-5 border border-purple-500/20 bg-gradient-to-br from-purple-950/30 to-slate-900 space-y-3">
+      <h2 class="font-bold text-sm text-purple-200 flex items-center gap-2"><i data-lucide="sparkles" class="w-4 h-4"></i>Mais desafios e estudos</h2>
+      <div class="space-y-2">${trilhasVisiveis().slice(0, 4).map(t => { const f = progT(t.id).length, tot = (t.dias || []).length; return `<button data-trl="${t.id}" data-go="trilha" class="w-full text-left p-3 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between gap-3"><span class="min-w-0"><span class="block text-sm font-semibold text-slate-100 truncate">${esc(t.titulo)}</span><span class="block text-xs text-slate-400">${t.tipo === 'estudo' ? 'Estudo' : 'Desafio'} • ${f ? f + ' de ' + tot + ' feitos' : tot + ' dias'}</span></span><i data-lucide="chevron-right" class="w-4 h-4 text-slate-500 shrink-0"></i></button>`; }).join('')}</div>
+    </div>` : ''}
+
+    <button data-go="biblia" class="w-full text-left rounded-2xl p-5 border border-amber-500/20 bg-gradient-to-br from-amber-500/10 to-slate-900 flex items-center gap-4">
+      <span class="w-12 h-12 rounded-xl bg-amber-500/15 text-amber-300 flex items-center justify-center shrink-0"><i data-lucide="book-open" class="w-6 h-6"></i></span>
+      <span><span class="block font-bold text-slate-100">Bíblia</span><span class="block text-xs text-slate-400">${E.biblia && E.biblia.osis && LIVRO[E.biblia.osis] ? 'Continuar em ' + LIVRO[E.biblia.osis][1] + ' ' + E.biblia.cap : 'A Bíblia completa, com outras versões para entender melhor'}</span></span></button>
 
     <div class="bg-slate-900/90 rounded-2xl p-5 border border-slate-800 space-y-3">
       <h2 class="font-bold text-sm text-slate-200 flex items-center gap-2"><i data-lucide="award" class="w-4 h-4 text-amber-400"></i>Seus selos <span class="text-xs text-slate-500 font-medium">${Object.keys(E.selos).length} de ${PR.selos.length}</span></h2>
@@ -408,6 +417,11 @@ function renderEstudo() {
 }
 
 // ---------- TRILHA ----------
+function renderTrilhaHub() {
+  const t = V.trilha && (TR || []).find(x => x.id === V.trilha && x.publicada);
+  if (t) return renderTrilhaExtra(t);
+  V.trilha = null; renderTrilha();
+}
 function renderTrilha() {
   const w = PR.weeks[V.week - 1], open = weekOpen(V.week);
   const tabs = `<div class="grid grid-cols-4 gap-1.5 bg-slate-900 p-1.5 rounded-2xl border border-slate-800 mb-4">${PR.weeks.map(x => {
@@ -428,6 +442,7 @@ function renderTrilha() {
         <i data-lucide="lock" class="w-8 h-8 text-slate-500 mx-auto"></i>
         <p class="text-sm text-slate-300">Esta semana libera quando você concluir os 7 dias da Semana ${w.id - 1}.</p>
         <button data-week="${w.id - 1}" class="px-5 py-3 rounded-xl bg-indigo-600 text-white text-sm font-bold">Ir para a Semana ${w.id - 1}</button></div></div>`;
+    $('main').querySelector('.border-b').insertAdjacentHTML('afterend', chipsTrilhas());
     return;
   }
   const dayCard = (d, titulo, corpo, note, ph, extra = '') => {
@@ -442,12 +457,12 @@ function renderTrilha() {
   };
   const days = w.days.map(([ref, v], i) => dayCard(i + 1, `Dia ${i + 1}: ${ref}`,
     `<div class="flex items-start gap-2"><p class="flex-1 text-sm text-slate-400 italic bg-slate-950/50 p-3 rounded-xl border border-slate-800/50">"${v}"</p>${ouvirBtn(`dia-${w.id}-${i + 1}`, '')}</div>
-     <p class="text-xs text-slate-500">Leia o trecho inteiro na sua Bíblia: ${ref}.</p>`,
+     <button data-bib="${ref}" class="text-xs font-semibold text-amber-300 flex items-center gap-1 min-h-[32px]"><i data-lucide="book-open" class="w-3.5 h-3.5"></i>Ler ${ref} completo na Bíblia</button>`,
     `dayNotes|${wid(w.id, i + 1)}`, 'O que Deus falou com você nesta leitura?')).join('');
   const missao = dayCard(6, 'Dia 6: Missão prática', `<div class="flex items-start gap-2"><p class="flex-1 text-sm text-indigo-200 leading-relaxed">${w.mission}</p>${ouvirBtn('missao-' + w.id, '')}</div>`, `missao|${w.id}`, 'Como foi cumprir a missão?');
   const reflexao = dayCard(7, 'Dia 7: Reflexão da semana', `<div class="flex items-start gap-2"><p class="flex-1 text-sm text-purple-200 font-semibold leading-relaxed">${w.q}</p>${ouvirBtn('reflexao-' + w.id, '')}</div>`, `weekNotes|week_${w.id}`, 'Escreva com sinceridade...',
     weekDone(w.id) ? `<button data-card="${w.id}" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-sm font-bold flex items-center justify-center gap-2"><i data-lucide="image" class="w-4 h-4"></i>Gerar cartão para os stories</button>` : '');
-  $('main').innerHTML = head('calendar', 'text-purple-400', 'Desafio 28 dias', 'Leituras curtas e missões práticas para ouvir a voz de Deus.') + tabs +
+  $('main').innerHTML = head('calendar', 'text-purple-400', 'Desafio 28 dias', 'Leituras curtas e missões práticas para ouvir a voz de Deus.') + chipsTrilhas() + tabs +
     `<div class="space-y-4 fade">${intro}${days}${missao}${reflexao}
     ${w.id < 4 ? `<button data-week="${w.id + 1}" class="w-full py-3 rounded-xl bg-slate-800 text-slate-200 text-sm font-semibold">Ir para a Semana ${w.id + 1}</button>`
       : `<button data-go="resumo" class="w-full py-3 rounded-xl bg-emerald-600 text-white text-sm font-bold">Ir para o Checkpoint final</button>`}</div>`;
@@ -493,7 +508,7 @@ function renderDilemas() {
 const optLabel = (q, t) => { const ts = Array.isArray(t) ? t : t ? [t] : []; const ls = ts.map(x => (q.options.find(o => o[0] === x) || [])[1]).filter(Boolean); return ls.length ? ls.join('; ') : '—'; };
 const partes = [
   ['progresso', 'Meu progresso', true], ['escolhas', 'Minhas escolhas no estudo', true], ['palavras', 'O que escrevi no estudo', false],
-  ['raiox', 'Raio-X da sinceridade', true], ['semanas', 'Minhas reflexões das semanas', false], ['checkpoint', 'Checkpoint final', true]
+  ['raiox', 'Raio-X da sinceridade', true], ['semanas', 'Minhas reflexões das semanas', false], ['trilhas', 'Meus outros desafios e estudos', false], ['checkpoint', 'Checkpoint final', true]
 ];
 function buildText(sel, msg) {
   const L = [`PAPO RETO — ${perfil.nome || ''}`.trim()];
@@ -503,6 +518,10 @@ function buildText(sel, msg) {
   if (sel.palavras) { L.push('', 'O QUE ESCREVI NO ESTUDO'); PR.estudo.forEach((q, i) => { const t = (E.notes[q.id] || '').trim(); if (t) L.push(`${i + 1}. ${q.title}`, `   ${t}`); }); }
   if (sel.raiox) { L.push('', 'RAIO-X DA SINCERIDADE'); PR.raiox.forEach((q, i) => L.push(`- ${q} ${(PR.raioxOpts.find(o => o[0] === E.raiox[i]) || [, '—'])[1]}`)); }
   if (sel.semanas) { L.push('', 'REFLEXÕES DAS SEMANAS'); PR.weeks.forEach(w => { const t = (E.weekNotes['week_' + w.id] || '').trim(); const m = (E.missao[w.id] || '').trim(); if (t || m) { L.push(`Semana ${w.id} — ${w.title}`); if (m) L.push(`   Missão: ${m}`); if (t) L.push(`   ${w.q} ${t}`); } }); }
+  if (sel.trilhas) {
+    const lst = (TR || []).filter(t => progT(t.id).length || Object.values((E.trilhas[t.id] || {}).notes || {}).some(x => (x || '').trim()));
+    if (lst.length) { L.push('', 'OUTROS DESAFIOS E ESTUDOS'); lst.forEach(t => { const dias = t.dias || [], n = (E.trilhas[t.id] || {}).notes || {}; L.push(`${t.titulo}: ${progT(t.id).length} de ${dias.length} dias`); dias.forEach((d, i) => { const x = (n[i] || '').trim(); if (x) L.push(`   Dia ${i + 1}${d.titulo ? ' (' + d.titulo + ')' : ''}: ${x}`); }); }); }
+  }
   if (sel.checkpoint) L.push('', 'CHECKPOINT FINAL', `[${E.check.c1 ? 'x' : ' '}] Concluí todas as leituras com sinceridade diante de Deus.`, `[${E.check.c2 ? 'x' : ' '}] Estou disposto(a) a ouvir o conselho dos meus pais e líderes, mesmo que a resposta seja "espere mais um pouco".`, `Assinatura: ${E.check.sign || '—'} • Conclusão: ${fmtDate(E.check.end)}`);
   return L.join('\n');
 }
@@ -570,7 +589,8 @@ function renderResumo() {
 // ---------- PAINEL DO LÍDER ----------
 let painel = null, stats = null;
 async function loadPainel() {
-  const [a, b] = await Promise.all([sb.rpc('pr_painel_jovens'), sb.rpc('pr_estatisticas_turma')]);
+  const [a, b, c] = await Promise.all([sb.rpc('pr_painel_jovens'), sb.rpc('pr_estatisticas_turma'), sb.rpc('pr_painel_trilhas'), loadTrilhas()]);
+  painelTrilhas = c && !c.error ? c.data || [] : [];
   if (a.error) { painel = { erro: a.error.message }; } else { painel = a.data || []; }
   stats = b.data || [];
   loadTurma();
@@ -578,7 +598,7 @@ async function loadPainel() {
 }
 function renderPainel() {
   const top = head('layout-dashboard', 'text-sky-400', 'Painel dos líderes', 'Progresso de todos os jovens. Respostas só quando eles enviam.');
-  const sub = `<div class="grid grid-cols-3 gap-1.5 bg-slate-900 p-1.5 rounded-2xl border border-slate-800 mb-4">${[['jovens', 'Jovens'], ['turma', 'Turma'], ['lideres', 'Líderes']].map(([k, l]) =>
+  const sub = `<div class="grid grid-cols-4 gap-1.5 bg-slate-900 p-1.5 rounded-2xl border border-slate-800 mb-4">${[['jovens', 'Jovens'], ['turma', 'Turma'], ['conteudo', 'Conteúdo'], ['lideres', 'Líderes']].map(([k, l]) =>
     `<button data-ptab="${k}" class="min-h-[44px] rounded-xl text-sm font-semibold ${V.ptab === k ? 'bg-sky-600 text-white' : 'text-slate-400'}">${l}</button>`).join('')}</div>`;
   if (!painel) { loadPainel(); $('main').innerHTML = top + sub + '<p class="text-sm text-slate-400 text-center py-10">Carregando...</p>'; return; }
   if (painel.erro) { $('main').innerHTML = top + `<p class="text-sm text-rose-300">Não foi possível abrir o painel: ${esc(painel.erro)}</p>`; return; }
@@ -623,6 +643,8 @@ function renderPainel() {
     ];
     body = `<p class="text-xs text-slate-400 mb-3">Respostas somadas, sem nomes. Cada pergunta só aparece quando 3 ou mais pessoas responderam, para ninguém ser identificado. Use para preparar o encontro do grupo.</p>
       <div class="space-y-3">${blocos.length ? blocos.join('') : '<p class="text-sm text-slate-400 text-center py-8">Ainda não há respostas suficientes.</p>'}</div>`;
+  } else if (V.ptab === 'conteudo') {
+    body = renderConteudo();
   } else {
     body = `<p class="text-xs text-slate-400 mb-3">Para alguém virar líder, a pessoa cria a conta no app e você toca em "Tornar líder" aqui. Líderes veem o painel; o progresso deles não entra nas contas da turma.</p>
       <div class="space-y-2">${painel.map(p => `<div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-900 border border-slate-800">
@@ -647,7 +669,8 @@ async function openJovem(id) {
       <div><div class="flex justify-between text-xs text-slate-400 mb-1"><span>Estudo</span><span>${p.estudo} de 5</span></div>${bar(p.estudo / 5 * 100, 'from-sky-400 to-indigo-500')}</div>
       <div><div class="flex justify-between text-xs text-slate-400 mb-1"><span>Desafio</span><span>${p.desafio} de 28 dias</span></div>${bar(p.desafio / 28 * 100)}</div>
       <div><div class="flex justify-between text-xs text-slate-400 mb-1"><span>Dilemas</span><span>${p.dilemas} de ${DILEMAS}</span></div>${bar(p.dilemas / DILEMAS * 100, 'from-pink-500 to-rose-500')}</div>
-      <p class="text-xs text-slate-400">Sequência atual: ${p.sequencia} dias • Checkpoint final: ${p.checkpoint ? 'feito' : 'pendente'}</p></div>
+      <p class="text-xs text-slate-400">Sequência atual: ${p.sequencia} dias • Checkpoint final: ${p.checkpoint ? 'feito' : 'pendente'}</p>
+      ${(TR || []).map(t => { const f = ((painelTrilhas || []).find(x => x.trilha_id === t.id && x.user_id === id) || {}).feitos || 0, tot = (t.dias || []).length; return f ? `<div><div class="flex justify-between text-xs text-slate-400 mb-1"><span>${esc(t.titulo)}</span><span>${f} de ${tot}</span></div>${bar(tot ? f / tot * 100 : 0, 'from-emerald-400 to-teal-500')}</div>` : ''; }).join('')}</div>
     <div class="pt-3 border-t border-slate-800 space-y-3">
       <h4 class="font-bold text-sm">O que ${esc((p.nome || '').split(' ')[0])} enviou</h4>
       ${error ? '<p class="text-sm text-rose-300">Não foi possível carregar.</p>' : envs.length ? envs.map(v => `<div class="rounded-xl bg-slate-950 border ${v.lido ? 'border-slate-800' : 'border-sky-500/40'} p-3 space-y-2">
@@ -696,6 +719,343 @@ function openConta() {
     $('z-ok').addEventListener('click', () => { E = normalize({}); save(true); closeSheet(); V.step = 0; V.week = 1; V.scen = 0; go('home'); toast('Pronto, tudo zerado.'); });
   });
 }
+
+// ---------- BÍBLIA ----------
+const semAcento = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const LIVRO = {}; PR.livros.forEach(l => { LIVRO[l[0]] = l; });
+const CHAVES = new Map();
+PR.livros.forEach(([osis, nome, , abr]) => {
+  const num = (/^(\d)/.exec(nome) || [])[1];
+  const add = k => { k = semAcento(k).replace(/\s/g, ''); if (k && !CHAVES.has(k)) CHAVES.set(k, osis); };
+  add(nome);
+  abr.split(' ').forEach(t => { if (!/[a-z]/i.test(t)) return; add(/^\d/.test(t) || !num ? t : num + t); });
+});
+CHAVES.set('jo', 'John'); CHAVES.set('job', 'Job'); CHAVES.set('canticosdoscanticos', 'Song'); CHAVES.set('cantaresdesalomao', 'Song');
+// "João 3:16", "1 Co 13:4-7", "Salmos 139", "pv 3.5" → { osis, cap, v1, v2 }
+function parseRef(txt) {
+  const s = semAcento(txt).replace(/[–—]/g, '-').replace(/(\d)\.(\d)/g, '$1:$2');
+  const m = /^(\d?\s?[a-z][a-z ]*?)\s*(\d+)?(?:\s*:\s*(\d+)(?:\s*-\s*(\d+))?)?\s*$/.exec(s);
+  if (!m) return null;
+  const k = m[1].replace(/\s/g, '');
+  let osis = /^jó(\s|\d|$)/i.test(String(txt).trim()) ? 'Job' : CHAVES.get(k);
+  if (!osis && k.length >= 3) { const l = PR.livros.find(l => semAcento(l[1]).replace(/\s/g, '').startsWith(k)); if (l) osis = l[0]; }
+  if (!osis) return null;
+  const cap = Math.max(1, Math.min(PR.capitulos[osis], +(m[2] || 1)));
+  const v1 = m[3] ? +m[3] : null, v2 = m[4] ? +m[4] : v1;
+  return { osis, cap, v1, v2 };
+}
+const refTexto = r => `${LIVRO[r.osis][1]} ${r.cap}${r.v1 ? ':' + r.v1 + (r.v2 && r.v2 !== r.v1 ? '-' + r.v2 : '') : ''}`;
+const livrosCache = new Map();
+function loadLivro(osis) {
+  if (!livrosCache.has(osis)) livrosCache.set(osis, fetch(`biblia/${osis}.json?v=1`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { livrosCache.delete(osis); throw e; }));
+  return livrosCache.get(osis);
+}
+const versoHtml = t => esc(t).replace(/\[([^\]]+)\]/g, '<span class="text-slate-400">$1</span>');
+const versoPlano = t => String(t).replace(/[\[\]]/g, '');
+async function trecho(ref) {
+  const r = parseRef(ref); if (!r) return null;
+  const livro = await loadLivro(r.osis); const cap = livro[r.cap - 1] || [];
+  const vs = r.v1 ? cap.filter(([n]) => n >= r.v1 && n <= r.v2) : cap;
+  return { r, vs };
+}
+const fonte = () => lsGet('pr2_fonte', 18);
+const extLink = (r, v) => `https://www.bible.com/pt/bible/${v[1]}/${LIVRO[r.osis][2]}.${r.cap}.${v[0]}`;
+let bibSel = null;
+function abrirRef(ref) {
+  const r = typeof ref === 'string' ? parseRef(ref) : ref;
+  if (!r) { toast('Não encontrei essa referência. Tente algo como "João 3:16".'); return; }
+  closeSheet();
+  V.bib = { modo: 'ler', osis: r.osis, cap: r.cap, alvo: r.v1 ? [r.v1, r.v2] : null };
+  bibSel = null;
+  go('biblia');
+}
+function renderBiblia() {
+  if (!V.bib) V.bib = E.biblia && E.biblia.osis ? { modo: 'livros' } : { modo: 'livros' };
+  const b = V.bib, topo = head('book-open', 'text-amber-300', 'Bíblia', 'Leia a Bíblia completa. Para outras traduções, toque em NVT, NTLH ou NVI.');
+  const busca = `<form id="bib-busca" class="flex gap-2 mb-4"><input name="q" type="search" placeholder="Ir para... ex: João 3:16 ou Sl 23" class="inp flex-1" autocomplete="off"><button class="px-4 rounded-xl bg-amber-500 text-slate-950 text-sm font-bold">Ir</button></form>`;
+  if (b.modo === 'livros') {
+    const ult = E.biblia && E.biblia.osis && LIVRO[E.biblia.osis];
+    const nMarc = Object.keys(E.marcados).length;
+    const grade = test => `<div class="grid grid-cols-3 gap-1.5">${PR.livros.filter((l, i) => test === 'AT' ? i < 39 : i >= 39).map(l => `<button data-bliv="${l[0]}" class="min-h-[44px] px-2 rounded-lg bg-slate-900 border border-slate-800 text-[13px] text-slate-200 hover:border-amber-500/40">${l[1]}</button>`).join('')}</div>`;
+    $('main').innerHTML = topo + busca + `<div class="space-y-5 fade">
+      ${ult ? `<button data-bir="${E.biblia.osis}|${E.biblia.cap}" class="w-full text-left p-4 rounded-2xl bg-gradient-to-br from-amber-500/15 to-slate-900 border border-amber-500/30 flex items-center justify-between gap-3"><span><span class="block text-xs text-amber-300 font-semibold">Continuar lendo</span><span class="block font-bold text-slate-100">${ult[1]} ${E.biblia.cap}</span></span><i data-lucide="chevron-right" class="w-5 h-5 text-amber-300"></i></button>` : ''}
+      ${nMarc ? `<button id="bib-marcados" class="w-full text-left p-3 rounded-xl bg-slate-900 border border-slate-800 text-sm text-slate-300 flex items-center gap-2"><i data-lucide="bookmark" class="w-4 h-4 text-amber-300"></i>Versículos marcados (${nMarc})</button>` : ''}
+      <div class="space-y-2"><h3 class="text-sm font-bold text-slate-300">Antigo Testamento</h3>${grade('AT')}</div>
+      <div class="space-y-2"><h3 class="text-sm font-bold text-slate-300">Novo Testamento</h3>${grade('NT')}</div>
+      <p class="text-[11px] text-slate-500 leading-relaxed">${PR.bibliaCredito}</p></div>`;
+  } else if (b.modo === 'caps') {
+    const l = LIVRO[b.osis];
+    $('main').innerHTML = topo + `<div class="space-y-4 fade">
+      <button data-bmodo="livros" class="text-sm text-amber-300 flex items-center gap-1 min-h-[40px]"><i data-lucide="chevron-left" class="w-4 h-4"></i>Livros</button>
+      <h3 class="text-2xl font-extrabold">${l[1]}</h3>
+      <div class="grid grid-cols-6 gap-1.5">${Array.from({ length: PR.capitulos[b.osis] }, (_, i) => `<button data-bir="${b.osis}|${i + 1}" class="min-h-[44px] rounded-lg bg-slate-900 border border-slate-800 text-sm font-semibold text-slate-200">${i + 1}</button>`).join('')}</div></div>`;
+  } else {
+    const l = LIVRO[b.osis], total = PR.capitulos[b.osis];
+    E.biblia = { osis: b.osis, cap: b.cap }; save();
+    const r = { osis: b.osis, cap: b.cap };
+    $('main').innerHTML = topo + busca + `<div class="space-y-4 fade">
+      <div class="flex items-center justify-between gap-2">
+        <button data-bliv="${b.osis}" class="text-left min-h-[44px]"><span class="block text-xs text-amber-300">Capítulos</span><span class="block text-2xl font-extrabold">${l[1]} ${b.cap}</span></button>
+        <div class="flex items-center gap-1">
+          <button data-bfonte="-1" aria-label="Diminuir letra" class="w-10 h-10 rounded-lg bg-slate-800 text-slate-200 text-sm font-bold">A-</button>
+          <button data-bfonte="1" aria-label="Aumentar letra" class="w-10 h-10 rounded-lg bg-slate-800 text-slate-200 text-base font-bold">A+</button>
+          ${canSpeak ? `<button id="bib-ouvir" aria-label="Ouvir capítulo" class="w-10 h-10 rounded-lg bg-slate-800 text-slate-200 flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4"></i></button>` : ''}
+        </div></div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold">BLIVRE</span>
+        ${PR.versoesExternas.map(v => `<a href="${extLink(r, v)}" target="_blank" rel="noopener" title="${v[2]}: ${v[3]}" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold inline-flex items-center gap-1">${v[0]}<i data-lucide="external-link" class="w-3 h-3"></i></a>`).join('')}
+        <button id="bib-versoes" class="text-xs text-slate-400 underline px-1 min-h-[32px]">Qual escolher?</button>
+      </div>
+      <div id="bib-texto" class="space-y-1.5" style="font-size:${fonte()}px"><p class="text-sm text-slate-400 py-8 text-center">Carregando...</p></div>
+      <div class="flex gap-2 pt-2">
+        <button data-bir="${b.osis}|${b.cap - 1}" ${b.cap <= 1 ? 'disabled' : ''} class="flex-1 py-3 rounded-xl bg-slate-800 text-slate-200 text-sm font-semibold disabled:opacity-40">Anterior</button>
+        <button data-bir="${b.osis}|${b.cap + 1}" ${b.cap >= total ? 'disabled' : ''} class="flex-1 py-3 rounded-xl bg-amber-500 text-slate-950 text-sm font-bold disabled:opacity-40">Próximo</button></div>
+      <p class="text-[11px] text-slate-500 leading-relaxed">${PR.bibliaCredito} As versões NVT, NTLH e NVI abrem no site oficial do Bible.com.</p>
+      <div id="bib-acoes" class="hidden fixed left-0 right-0 bottom-[68px] z-40 px-3"><div class="max-w-md mx-auto bg-slate-800 border border-slate-700 rounded-2xl p-2 flex gap-2 shadow-xl">
+        <button id="bib-marcar" class="flex-1 min-h-[44px] rounded-xl bg-amber-500 text-slate-950 text-sm font-bold"></button>
+        <button id="bib-copiar" class="flex-1 min-h-[44px] rounded-xl bg-slate-700 text-slate-100 text-sm font-semibold">Copiar</button>
+        <button id="bib-fechar" aria-label="Fechar" class="w-11 min-h-[44px] rounded-xl bg-slate-700 text-slate-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button></div></div>
+    </div>`;
+    const alvoCap = `${b.osis}|${b.cap}`;
+    loadLivro(b.osis).then(livro => {
+      const box = $('bib-texto'); if (!box || V.tab !== 'biblia' || `${V.bib.osis}|${V.bib.cap}` !== alvoCap) return;
+      const cap = livro[b.cap - 1] || [];
+      box.innerHTML = cap.map(([n, t]) => {
+        const key = `${b.osis}.${b.cap}.${n}`, marc = E.marcados[key], alvo = b.alvo && n >= b.alvo[0] && n <= b.alvo[1];
+        return `<p data-verso="${n}" class="leading-relaxed rounded-lg px-2 py-1 cursor-pointer ${alvo ? 'bg-indigo-500/15' : ''} ${marc ? 'bg-amber-400/15 border-l-2 border-amber-400' : ''}"><sup class="text-amber-300 font-bold text-[0.65em] mr-1">${n}</sup>${versoHtml(t)}</p>`;
+      }).join('');
+      if (b.alvo) { const el = box.querySelector(`[data-verso="${b.alvo[0]}"]`); if (el) el.scrollIntoView({ block: 'center' }); }
+      const ouvir = $('bib-ouvir');
+      if (ouvir) ouvir.addEventListener('click', () => {
+        const was = speakingBtn === ouvir; pararTudo(); if (was) return;
+        if (!vozes.length) carregarVozes();
+        speakingBtn = ouvir; ouvir.classList.add('text-amber-300');
+        falar(`${l[1]}, capítulo ${b.cap}. ` + cap.map(([, t]) => versoPlano(t)).join(' '), ouvir);
+      });
+    }).catch(() => { const box = $('bib-texto'); if (box) box.innerHTML = '<p class="text-sm text-rose-300 py-6 text-center">Não foi possível carregar este capítulo. Verifique a internet.</p>'; });
+  }
+  const f = $('bib-busca');
+  if (f) f.addEventListener('submit', ev => { ev.preventDefault(); abrirRef(f.q.value); });
+  const mk = $('bib-marcados');
+  if (mk) mk.addEventListener('click', () => {
+    const ks = Object.keys(E.marcados).sort();
+    sheet(`<div class="space-y-3"><div class="flex items-center justify-between"><h3 class="font-bold text-lg">Versículos marcados</h3><button data-close aria-label="Fechar" class="w-10 h-10 rounded-lg bg-slate-800 flex items-center justify-center"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      ${ks.map(k => { const [o, c, v] = k.split('.'); return `<button data-bref="${o}|${c}|${v}" class="w-full text-left p-3 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-200">${LIVRO[o] ? LIVRO[o][1] : o} ${c}:${v}</button>`; }).join('')}</div>`);
+  });
+  const vv = $('bib-versoes');
+  if (vv) vv.addEventListener('click', () => sheet(`<div class="space-y-3"><h3 class="font-bold text-lg">Qual versão escolher?</h3>
+    <div class="p-3 rounded-xl bg-slate-950 border border-amber-500/30 text-sm"><strong class="text-amber-300">BLIVRE</strong> <span class="text-slate-300">— Bíblia Livre: fica dentro do app, funciona para ler e marcar versículos. Linguagem mais tradicional.</span></div>
+    ${PR.versoesExternas.map(v => `<div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-sm"><strong class="text-slate-100">${v[0]}</strong> <span class="text-slate-300">— ${v[2]}: ${v[3]}.</span></div>`).join('')}
+    <p class="text-xs text-slate-400 leading-relaxed">NVT, NTLH e NVI têm direitos autorais, por isso abrem no site oficial do Bible.com, no mesmo capítulo que você está lendo.</p>
+    <button data-close class="w-full py-3 rounded-xl bg-slate-800 text-slate-200 text-sm font-semibold">Entendi</button></div>`));
+  const acoes = $('bib-acoes');
+  if (acoes) {
+    $('bib-fechar').addEventListener('click', () => { bibSel = null; acoes.classList.add('hidden'); document.querySelectorAll('[data-verso].ring-1').forEach(p => p.classList.remove('ring-1', 'ring-amber-300')); });
+    $('bib-marcar').addEventListener('click', () => {
+      if (!bibSel) return; const key = `${b.osis}.${b.cap}.${bibSel}`;
+      if (E.marcados[key]) delete E.marcados[key]; else E.marcados[key] = today();
+      save(); bibSel = null; render();
+    });
+    $('bib-copiar').addEventListener('click', async () => {
+      if (!bibSel) return; const livro = await loadLivro(b.osis); const v = (livro[b.cap - 1] || []).find(x => x[0] === bibSel);
+      try { await navigator.clipboard.writeText(`"${versoPlano(v[1])}" — ${LIVRO[b.osis][1]} ${b.cap}:${bibSel} (BLIVRE)`); toast('Versículo copiado!'); } catch (e) { toast('Não deu para copiar neste aparelho.'); }
+    });
+  }
+}
+function selecionarVerso(p) {
+  const n = +p.dataset.verso, acoes = $('bib-acoes'); if (!acoes) return;
+  document.querySelectorAll('[data-verso].ring-1').forEach(x => x.classList.remove('ring-1', 'ring-amber-300'));
+  if (bibSel === n) { bibSel = null; acoes.classList.add('hidden'); return; }
+  bibSel = n; p.classList.add('ring-1', 'ring-amber-300'); acoes.classList.remove('hidden');
+  $('bib-marcar').textContent = E.marcados[`${V.bib.osis}.${V.bib.cap}.${n}`] ? 'Desmarcar' : 'Marcar';
+}
+// preenche os trechos bíblicos dentro dos desafios
+function preencherTrechos() {
+  document.querySelectorAll('[data-trecho]:not([data-ok])').forEach(async el => {
+    el.dataset.ok = '1';
+    try {
+      const t = await trecho(el.dataset.trecho); if (!t || !t.vs.length) { el.remove(); return; }
+      const lim = t.r.v1 ? 14 : 6, vs = t.vs.slice(0, lim);
+      el.innerHTML = vs.map(([n, x]) => `<sup class="text-amber-300 font-bold mr-0.5">${n}</sup>${versoHtml(x)} `).join('') + (t.vs.length > lim || !t.r.v1 ? ' <span class="text-amber-300 not-italic">… continua na Bíblia</span>' : '');
+    } catch (e) { el.remove(); }
+  });
+}
+
+// ---------- NOVOS ESTUDOS E DESAFIOS ----------
+let TR = null; // trilhas publicadas (ou todas, para líderes)
+async function loadTrilhas(rerender) {
+  const { data, error } = await sb.from('pr_trilhas').select('id,tipo,titulo,descricao,dias,publicada,ordem,criado_em').order('ordem').order('criado_em');
+  TR = error ? (TR || []) : (data || []);
+  if (rerender && ['trilha', 'home', 'painel'].includes(V.tab)) render();
+}
+const trilhasVisiveis = () => (TR || []).filter(t => t.publicada);
+const progT = id => { const p = E.trilhas[id]; return p && Array.isArray(p.done) ? p.done : []; };
+function chipsTrilhas() {
+  const lst = trilhasVisiveis(); if (!lst.length) return '';
+  const chip = (id, label, n, tot) => { const on = (V.trilha || '') === id; return `<button data-trl="${id}" class="shrink-0 max-w-[220px] text-left px-3 py-2 rounded-xl border ${on ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900 border-slate-800 text-slate-300'}"><span class="block text-sm font-semibold truncate">${label}</span><span class="block text-[11px] ${on ? 'text-indigo-100' : 'text-slate-500'}">${n}/${tot} feitos</span></button>`; };
+  return `<div class="flex gap-2 overflow-x-auto pb-2 mb-3 -mx-1 px-1">${chip('', 'Desafio 28 dias', E.done.length, 28)}${lst.map(t => chip(t.id, esc(t.titulo), progT(t.id).length, (t.dias || []).length)).join('')}</div>`;
+}
+function renderTrilhaExtra(t) {
+  const dias = t.dias || [], feitos = progT(t.id), notas = (E.trilhas[t.id] || {}).notes || {};
+  $('main').innerHTML = head('calendar', 'text-purple-400', 'Desafios e estudos', 'Escolha um desafio e siga no seu ritmo.') + chipsTrilhas() + `<div class="space-y-4 fade">
+    <div class="bg-gradient-to-br from-slate-900 to-purple-950/40 p-5 rounded-2xl border border-purple-500/20 space-y-3">
+      <p class="text-xs font-bold text-purple-300">${t.tipo === 'estudo' ? 'Estudo' : 'Desafio'} • ${dias.length} ${dias.length === 1 ? 'dia' : 'dias'}</p>
+      <h3 class="text-xl font-bold text-slate-100 leading-tight">${esc(t.titulo)}</h3>
+      ${t.descricao ? `<p class="text-sm text-slate-300 leading-relaxed whitespace-pre-line">${esc(t.descricao)}</p>` : ''}
+      ${bar(dias.length ? feitos.length / dias.length * 100 : 0)}
+    </div>
+    ${dias.map((d, i) => { const ok = feitos.includes(i), r = d.ref ? parseRef(d.ref) : null; return `
+    <div class="rounded-2xl p-4 border space-y-3 ${ok ? 'border-emerald-500/30 bg-emerald-950/10' : 'bg-slate-900 border-slate-800/80'}">
+      <label class="flex items-center gap-3 cursor-pointer min-h-[44px]">
+        <input type="checkbox" data-tday="${t.id}|${i}" ${ok ? 'checked' : ''} class="w-6 h-6 rounded-md shrink-0">
+        <span class="flex-1 font-bold text-sm ${ok ? 'line-through text-slate-400' : 'text-slate-200'}">Dia ${i + 1}${d.titulo ? ': ' + esc(d.titulo) : ''}</span></label>
+      ${r ? `<div class="bg-slate-950/50 p-3 rounded-xl border border-slate-800/50 space-y-2">
+        <button data-bib="${esc(d.ref)}" class="text-xs font-bold text-amber-300 flex items-center gap-1"><i data-lucide="book-open" class="w-3.5 h-3.5"></i>${esc(refTexto(r))}</button>
+        <p data-trecho="${esc(d.ref)}" class="text-sm text-slate-300 italic leading-relaxed">Carregando o texto...</p></div>` : d.ref ? `<p class="text-xs text-slate-400">Leitura: ${esc(d.ref)}</p>` : ''}
+      ${d.texto ? `<p class="text-sm text-slate-300 leading-relaxed whitespace-pre-line">${esc(d.texto)}</p>` : ''}
+      ${d.pergunta ? `<p class="text-sm text-purple-200 font-semibold leading-relaxed">${esc(d.pergunta)}</p>` : ''}
+      <textarea data-tnote="${t.id}|${i}" rows="2" placeholder="O que Deus falou com você hoje?" class="inp resize-y">${esc(notas[i])}</textarea>
+    </div>`; }).join('')}
+    ${dias.length && feitos.length === dias.length ? '<div class="p-4 rounded-2xl bg-emerald-950/30 border border-emerald-500/30 text-center text-sm text-emerald-200 font-semibold">Você concluiu este desafio. Que Deus continue falando com você!</div>' : ''}
+  </div>`;
+  preencherTrechos();
+}
+function toggleTDay(id, i, el) {
+  const p = E.trilhas[id] = E.trilhas[id] || { done: [], notes: {} };
+  if (!Array.isArray(p.done)) p.done = [];
+  const k = p.done.indexOf(i);
+  if (k > -1) p.done.splice(k, 1); else { p.done.push(i); registerActivity(); }
+  save(); render();
+  const t = (TR || []).find(x => x.id === id);
+  if (k === -1 && t && p.done.length === (t.dias || []).length) toast('Desafio concluído! Parabéns!');
+}
+
+// ---------- editor de conteúdo (líderes) ----------
+let ED = null;
+const diaVazio = () => ({ titulo: '', ref: '', texto: '', pergunta: '' });
+function abrirEditor(id) {
+  const t = id ? (TR || []).find(x => x.id === id) : null;
+  ED = t ? { id: t.id, tipo: t.tipo, titulo: t.titulo, descricao: t.descricao || '', publicada: t.publicada, dias: (t.dias || []).map(d => Object.assign(diaVazio(), d)) }
+         : { id: null, tipo: 'desafio', titulo: '', descricao: '', publicada: false, dias: [diaVazio()] };
+  desenharEditor();
+}
+function refStatus(ref) {
+  if (!ref.trim()) return '<span class="text-slate-500">Opcional. Ex.: João 15:12-15</span>';
+  const r = parseRef(ref); return r ? `<span class="text-emerald-300">✓ ${esc(refTexto(r))}</span>` : '<span class="text-rose-300">Não reconheci. Ex.: Provérbios 17:17</span>';
+}
+function desenharEditor() {
+  const y = window.scrollY;
+  sheet(`<form id="ed-form" class="space-y-4" novalidate>
+    <div class="flex items-center justify-between gap-2"><h3 class="font-bold text-lg">${ED.id ? 'Editar' : 'Novo'} ${ED.tipo === 'estudo' ? 'estudo' : 'desafio'}</h3><button type="button" data-close aria-label="Fechar" class="w-10 h-10 rounded-lg bg-slate-800 flex items-center justify-center"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+    <div class="grid grid-cols-2 gap-2">${[['desafio', 'Desafio'], ['estudo', 'Estudo']].map(([k, l]) => `<button type="button" data-ed-tipo="${k}" class="min-h-[44px] rounded-xl text-sm font-semibold border ${ED.tipo === k ? 'bg-sky-600 border-sky-500 text-white' : 'bg-slate-950 border-slate-800 text-slate-300'}">${l}</button>`).join('')}</div>
+    <label class="block text-xs text-slate-400">Título<input data-ed="titulo" value="${esc(ED.titulo)}" maxlength="120" class="inp mt-1" placeholder="Ex.: Amizades que fortalecem"></label>
+    <label class="block text-xs text-slate-400">Descrição (o que o jovem vai viver)<textarea data-ed="descricao" rows="3" maxlength="2000" class="inp mt-1 resize-y">${esc(ED.descricao)}</textarea></label>
+    <div class="space-y-3">${ED.dias.map((d, i) => `
+      <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+        <div class="flex items-center justify-between"><p class="text-sm font-bold text-slate-200">Dia ${i + 1}</p>
+          <div class="flex gap-1">
+            <button type="button" data-ed-mover="${i}|-1" ${i === 0 ? 'disabled' : ''} aria-label="Subir dia" class="w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center disabled:opacity-30"><i data-lucide="arrow-up" class="w-4 h-4"></i></button>
+            <button type="button" data-ed-mover="${i}|1" ${i === ED.dias.length - 1 ? 'disabled' : ''} aria-label="Descer dia" class="w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center disabled:opacity-30"><i data-lucide="arrow-down" class="w-4 h-4"></i></button>
+            <button type="button" data-ed-tirar="${i}" aria-label="Remover dia" class="w-9 h-9 rounded-lg bg-slate-800 text-rose-300 flex items-center justify-center"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></div>
+        <input data-ed-dia="${i}|titulo" value="${esc(d.titulo)}" maxlength="120" placeholder="Título do dia" class="inp">
+        <div><input data-ed-dia="${i}|ref" value="${esc(d.ref)}" maxlength="60" placeholder="Leitura bíblica (ex.: Provérbios 17:17)" class="inp"><p class="text-[11px] mt-1" data-ed-refst="${i}">${refStatus(d.ref)}</p></div>
+        <textarea data-ed-dia="${i}|texto" rows="3" maxlength="3000" placeholder="Explicação ou reflexão do dia" class="inp resize-y">${esc(d.texto)}</textarea>
+        <input data-ed-dia="${i}|pergunta" value="${esc(d.pergunta)}" maxlength="300" placeholder="Pergunta para o jovem responder" class="inp">
+      </div>`).join('')}</div>
+    <button type="button" id="ed-add" ${ED.dias.length >= 60 ? 'disabled' : ''} class="w-full py-3 rounded-xl border border-dashed border-slate-600 text-slate-300 text-sm font-semibold flex items-center justify-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i>Adicionar dia</button>
+    <label class="flex items-center gap-3 p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer"><input type="checkbox" data-ed-pub ${ED.publicada ? 'checked' : ''} class="w-5 h-5"><span class="text-sm text-slate-200">Publicar para os jovens</span></label>
+    <p id="ed-erro" class="text-sm text-rose-300 hidden" role="alert"></p>
+    <div class="flex gap-2">
+      ${ED.id ? '<button type="button" id="ed-apagar" class="px-4 py-3 rounded-xl bg-slate-800 text-rose-300 text-sm font-semibold">Apagar</button>' : ''}
+      <button id="ed-salvar" class="flex-1 py-3 rounded-xl bg-sky-600 text-white text-sm font-bold">Salvar</button></div>
+  </form>`);
+  window.scrollTo(0, y);
+  const f = $('ed-form');
+  f.addEventListener('input', e => {
+    const t = e.target;
+    if (t.dataset.ed) ED[t.dataset.ed] = t.value;
+    else if (t.dataset.edDia) { const [i, k] = t.dataset.edDia.split('|'); ED.dias[+i][k] = t.value; if (k === 'ref') f.querySelector(`[data-ed-refst="${i}"]`).innerHTML = refStatus(t.value); }
+    else if (t.dataset.edPub !== undefined) ED.publicada = t.checked;
+  });
+  f.addEventListener('change', e => { if (e.target.dataset.edPub !== undefined) ED.publicada = e.target.checked; });
+  f.addEventListener('click', e => {
+    const b = e.target.closest('[data-ed-tipo],[data-ed-mover],[data-ed-tirar]'); if (!b) return;
+    if (b.dataset.edTipo) ED.tipo = b.dataset.edTipo;
+    else if (b.dataset.edMover) { const [i, d] = b.dataset.edMover.split('|').map(Number); const j = i + d; [ED.dias[i], ED.dias[j]] = [ED.dias[j], ED.dias[i]]; }
+    else if (b.dataset.edTirar !== undefined) { ED.dias.splice(+b.dataset.edTirar, 1); if (!ED.dias.length) ED.dias.push(diaVazio()); }
+    desenharEditor();
+  });
+  $('ed-add').addEventListener('click', () => { ED.dias.push(diaVazio()); desenharEditor(); const box = $('sheet-box'); box.scrollTop = box.scrollHeight; });
+  if ($('ed-apagar')) $('ed-apagar').addEventListener('click', () => {
+    sheet(`<div class="space-y-4"><h3 class="font-bold text-lg">Apagar "${esc(ED.titulo)}"?</h3><p class="text-sm text-slate-300">Ele some para todos os jovens. As anotações que eles fizeram ficam guardadas, mas sem o desafio para aparecer. Não dá para desfazer.</p>
+      <div class="flex gap-2"><button id="ed-voltar" class="flex-1 py-3 rounded-xl bg-slate-800 text-slate-200 text-sm font-semibold">Voltar</button><button id="ed-apagar-ok" class="flex-1 py-3 rounded-xl bg-rose-600 text-white text-sm font-bold">Apagar</button></div></div>`);
+    $('ed-voltar').addEventListener('click', desenharEditor);
+    $('ed-apagar-ok').addEventListener('click', async () => {
+      const { error } = await sb.from('pr_trilhas').delete().eq('id', ED.id);
+      if (error) { toast('Não foi possível apagar.'); return; }
+      ED = null; closeSheet(); toast('Apagado.'); await loadTrilhas(true);
+    });
+  });
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const err = m => { const p = $('ed-erro'); p.textContent = m; p.classList.remove('hidden'); };
+    const dias = ED.dias.map(d => ({ titulo: d.titulo.trim(), ref: d.ref.trim(), texto: d.texto.trim(), pergunta: d.pergunta.trim() })).filter(d => d.titulo || d.ref || d.texto || d.pergunta);
+    if (!ED.titulo.trim()) return err('Dê um título.');
+    if (!dias.length) return err('Preencha pelo menos um dia.');
+    const ruim = dias.findIndex(d => d.ref && !parseRef(d.ref));
+    if (ruim > -1) return err(`A leitura do dia ${ruim + 1} não foi reconhecida. Corrija ou deixe em branco.`);
+    const row = { tipo: ED.tipo, titulo: ED.titulo.trim(), descricao: ED.descricao.trim(), dias, publicada: !!ED.publicada, atualizado_em: new Date().toISOString() };
+    const btn = $('ed-salvar'); btn.disabled = true; btn.textContent = 'Salvando...';
+    const { error } = ED.id ? await sb.from('pr_trilhas').update(row).eq('id', ED.id) : await sb.from('pr_trilhas').insert(row);
+    btn.disabled = false; btn.textContent = 'Salvar';
+    if (error) return err('Não foi possível salvar: ' + error.message);
+    ED = null; closeSheet(); toast(row.publicada ? 'Salvo e publicado!' : 'Salvo como rascunho.'); await loadTrilhas(true);
+  });
+}
+function renderConteudo() {
+  const lst = TR || [];
+  return `<p class="text-xs text-slate-400 mb-3">Crie novos desafios e estudos. Só aparecem para os jovens depois de publicados. A leitura bíblica de cada dia aparece com o texto completo da Bíblia do app.</p>
+    <button data-ed-novo class="w-full mb-3 py-3 rounded-xl bg-sky-600 text-white text-sm font-bold flex items-center justify-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i>Novo desafio ou estudo</button>
+    <div class="space-y-2">${lst.length ? lst.map(t => {
+      const n = (painelTrilhas || []).filter(x => x.trilha_id === t.id && x.feitos > 0).length;
+      return `<div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+        <div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="font-bold text-sm text-slate-100">${esc(t.titulo)}</p>
+          <p class="text-xs text-slate-400">${t.tipo === 'estudo' ? 'Estudo' : 'Desafio'} • ${(t.dias || []).length} dias • ${n} ${n === 1 ? 'jovem começou' : 'jovens começaram'}</p></div>
+          <span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full ${t.publicada ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-700 text-slate-300'}">${t.publicada ? 'Publicado' : 'Rascunho'}</span></div>
+        <div class="flex gap-2"><button data-ed-abrir="${t.id}" class="flex-1 min-h-[40px] rounded-lg bg-slate-800 text-slate-200 text-sm font-semibold">Editar</button>
+          <button data-ed-pubtoggle="${t.id}" class="flex-1 min-h-[40px] rounded-lg ${t.publicada ? 'bg-slate-800 text-slate-300' : 'bg-emerald-600 text-white'} text-sm font-semibold">${t.publicada ? 'Ocultar' : 'Publicar'}</button></div></div>`;
+    }).join('') : '<p class="text-sm text-slate-400 text-center py-6">Nenhum desafio criado ainda.</p>'}</div>`;
+}
+let painelTrilhas = null;
+document.addEventListener('click', async e => {
+  if (!E) return;
+  const t = e.target.closest('[data-trl],[data-bib],[data-bliv],[data-bir],[data-bmodo],[data-bfonte],[data-bref],[data-verso],[data-ed-novo],[data-ed-abrir],[data-ed-pubtoggle]');
+  if (!t) return;
+  const d = t.dataset;
+  if (d.trl !== undefined) { V.trilha = d.trl || null; render(); window.scrollTo({ top: 0 }); }
+  else if (d.bib) abrirRef(d.bib);
+  else if (d.bliv) { V.bib = { modo: 'caps', osis: d.bliv }; render(); window.scrollTo({ top: 0 }); }
+  else if (d.bir) { const [o, c] = d.bir.split('|'); if (+c < 1 || +c > PR.capitulos[o]) return; V.bib = { modo: 'ler', osis: o, cap: +c, alvo: null }; bibSel = null; pararTudo(); render(); window.scrollTo({ top: 0 }); }
+  else if (d.bmodo) { V.bib = { modo: d.bmodo }; render(); }
+  else if (d.bfonte) { const f = Math.max(14, Math.min(28, fonte() + 2 * +d.bfonte)); lsSet('pr2_fonte', f); const box = $('bib-texto'); if (box) box.style.fontSize = f + 'px'; }
+  else if (d.bref) { const [o, c, v] = d.bref.split('|'); abrirRef({ osis: o, cap: +c, v1: +v, v2: +v }); }
+  else if (d.verso) selecionarVerso(t);
+  else if (d.edNovo !== undefined) abrirEditor(null);
+  else if (d.edAbrir) abrirEditor(d.edAbrir);
+  else if (d.edPubtoggle) {
+    const tr = (TR || []).find(x => x.id === d.edPubtoggle); if (!tr) return;
+    const { error } = await sb.from('pr_trilhas').update({ publicada: !tr.publicada, atualizado_em: new Date().toISOString() }).eq('id', tr.id);
+    if (error) toast('Não foi possível alterar.'); else { toast(tr.publicada ? 'Ocultado dos jovens.' : 'Publicado para os jovens!'); loadTrilhas(true); }
+  }
+});
+document.addEventListener('change', e => { const t = e.target; if (E && t.dataset.tday) { const [id, i] = t.dataset.tday.split('|'); toggleTDay(id, +i, t); } });
+document.addEventListener('input', e => {
+  const t = e.target; if (!E || !t.dataset.tnote) return;
+  const [id, i] = t.dataset.tnote.split('|');
+  const p = E.trilhas[id] = E.trilhas[id] || { done: [], notes: {} };
+  if (!p.notes || typeof p.notes !== 'object') p.notes = {};
+  p.notes[i] = t.value.slice(0, 5000); save();
+});
 
 // ---------- eventos (delegação) ----------
 document.addEventListener('click', async e => {
@@ -858,6 +1218,7 @@ async function enter(u) {
   const h = location.hash.slice(1);
   go(/access_token|error|type=/.test(h) ? 'home' : (h || 'home'));
   loadTurma(true);
+  loadTrilhas(true);
 }
 
 // ---------- início ----------

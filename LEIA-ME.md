@@ -13,6 +13,14 @@ Site estático (HTML + JS) com login e banco no Supabase. Pode ser publicado no 
 - Banco: projeto Supabase **congresso-amar**. Tudo do Papo Reto usa o prefixo `pr_` (tabelas `pr_perfis`, `pr_progresso`, `pr_envios` e funções `pr_*`). O login é compartilhado com o app do congresso: quem se cadastra no Papo Reto aparece lá como "pendente", sem acesso.
 - Para recuperar senha funcionar, `https://marciosinfo-byte.github.io/**` está nas Redirect URLs do Supabase.
 
+## Bíblia
+- Texto completo dentro do app: Bíblia Livre (BLIVRE), licença Creative Commons Atribuição 4.0 Brasil, arquivos em `biblia/` (um por livro). O crédito aparece no próprio app, como a licença exige.
+- NVT, NTLH e NVI têm direitos autorais: o app abre o mesmo capítulo no site oficial do Bible.com.
+
+## Novos desafios e estudos
+- Os líderes criam, editam, publicam e apagam em Painel → Conteúdo (tabela `pr_trilhas`).
+- `supabase/trilhas-exemplos.sql` tem os dois desafios de exemplo que já foram cadastrados.
+
 ## Líderes
 O primeiro líder (Marcio) já está configurado. Novos líderes são promovidos pelo app (Painel → Líderes), depois de criarem a conta.
 
