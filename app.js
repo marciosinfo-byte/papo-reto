@@ -148,7 +148,7 @@ function pararFala() {
 }
 // fala em frases curtas: soa mais natural (pausas) e evita o corte do Chrome em textos longos
 function falar(text, btn, onEnd) {
-  const frases = String(text).replace(/\s+/g, ' ').match(/[^.!?;:]+[.!?;:]*["”']?\s*/g) || [text];
+  const frases = String(text).replace(/\s+/g, ' ').split(/(?<=[.!?;:]["”']?)\s+/).filter(Boolean);
   const voz = vozAtual();
   frases.forEach((f, i) => {
     const t = f.trim(); if (!t) return;
