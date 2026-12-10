@@ -40,8 +40,7 @@ function normalize(e) {
   e = (e && typeof e === 'object') ? e : {};
   const o = k => (e[k] && typeof e[k] === 'object' && !Array.isArray(e[k])) ? e[k] : {};
   const ans = o('answers');
-  if (ans.riscos && !Array.isArray(ans.riscos)) ans.riscos = [ans.riscos];
-  if (Array.isArray(ans.riscos) && !ans.riscos.length) delete ans.riscos;
+  Object.keys(ans).forEach(k => { if (!Array.isArray(ans[k])) ans[k] = ans[k] ? [ans[k]] : []; if (!ans[k].length) delete ans[k]; });
   return {
     v: 2, answers: ans, notes: o('notes'), raiox: o('raiox'),
     done: Array.isArray(e.done) ? e.done.filter(n => Number.isInteger(n) && n >= 1 && n <= DIAS) : [],
@@ -52,7 +51,8 @@ function normalize(e) {
   };
 }
 // perguntas em que dá para marcar mais de uma opção
-const MULTI = { riscos: true };
+const MULTI = { motivacao: true, tempo: true, riscos: true, terreno: true };
+const tem = (id, v) => escolhas(id).includes(v);
 const escolhas = id => { const v = E.answers[id]; return Array.isArray(v) ? v : v ? [v] : []; };
 function legacyImport() {
   // traz o progresso salvo pela primeira versão (só neste aparelho)
@@ -360,16 +360,16 @@ function diagnose() {
   const a = E.answers, r = E.raiox;
   const nao = PR.raiox.filter((_, i) => r[i] === 'nao').length, pensar = PR.raiox.filter((_, i) => r[i] === 'pensar').length;
   let d = { title: 'Coração em amadurecimento', desc: 'Você demonstra desejo de acertar, mas ainda precisa cuidar de algumas áreas e dar tempo para o crescimento diário.', color: 'text-indigo-300 bg-indigo-500/10 border-indigo-500/30' };
-  if (a.motivacao === 'carencia' || a.tempo === 'ansioso' || nao >= 2)
+  if (tem('motivacao', 'carencia') || tem('tempo', 'ansioso') || nao >= 2)
     d = { title: 'Alerta de vazio & pressa', desc: 'Atenção com a tendência de buscar no namoro a aprovação ou a paz que só Deus pode dar. Fortaleça primeiro a sua fé e o diálogo em casa.', color: 'text-amber-300 bg-amber-500/10 border-amber-500/30' };
-  else if (a.motivacao === 'proposito' && a.tempo === 'paz' && nao === 0 && pensar <= 1)
+  else if (tem('motivacao', 'proposito') && tem('tempo', 'paz') && !tem('motivacao', 'pressao') && !tem('tempo', 'inseguro') && nao === 0 && pensar <= 1)
     d = { title: 'Coração firme & tranquilo', desc: 'Você busca um relacionamento com base sólida em Deus, sem pressa e focado no propósito real. Continue guardando o coração e andando na luz.', color: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30' };
   const tips = [];
   const rt = { fe: 'Proteja seu tempo com Deus: oração e Bíblia antes do celular.', limites: 'Defina limites claros agora — a Semana 3 do desafio te ajuda nisso.', isolamento: 'Abra o jogo com seus pais ou líder; nada escondido (Semana 4).', foco: 'Mantenha estudos, sonhos e dons no lugar deles.', feridas: 'Trabalhe ciúmes e inseguranças com a Palavra (Semana 2).' };
   escolhas('riscos').forEach(r => { if (rt[r]) tips.push(rt[r]); });
   if (r[1] && r[1] !== 'sim') tips.push('Treine uma conversa franca com seus pais ou líder — a aba Resumo traz um jeito simples de começar.');
   if (r[2] && r[2] !== 'sim') tips.push('Anote na Semana 3 os limites que você quer estabelecer desde já.');
-  if (a.terreno === 'precisa_cuidar') tips.push('Comece preparando o terreno: fé, caráter, estudos e relação com seus pais.');
+  if (tem('terreno', 'precisa_cuidar')) tips.push('Comece preparando o terreno: fé, caráter, estudos e relação com seus pais.');
   tips.push('Faça o Desafio de 28 dias orando antes de abrir a Bíblia.');
   d.tips = tips; return d;
 }
