@@ -248,7 +248,7 @@ function buildNav() {
   const t = tabsList();
   $('nav').style.gridTemplateColumns = `repeat(${t.length},minmax(0,1fr))`;
   $('nav').innerHTML = t.map(([id, ic, l]) =>
-    `<button data-go="${id}" class="flex flex-col items-center justify-center min-h-[48px] text-slate-400 transition-colors"><i data-lucide="${ic}" class="w-5 h-5"></i><span class="text-[10.5px] font-medium mt-0.5 truncate max-w-full">${l}</span></button>`).join('');
+    `<button data-go="${id}" title="${l}" class="flex flex-col items-center justify-center min-h-[48px] text-slate-400 transition-colors"><i data-lucide="${ic}" class="w-5 h-5"></i><span class="text-[10.5px] font-medium mt-0.5 truncate max-w-full">${l}</span></button>`).join('');
 }
 function go(id) {
   if (!tabsList().some(t => t[0] === id)) id = 'home';
@@ -267,7 +267,16 @@ function render() {
   chip.classList.toggle('hidden', !s); chip.classList.toggle('flex', !!s);
   chip.querySelector('span').textContent = s;
   ({ home: renderHome, estudo: renderEstudo, trilha: renderTrilhaHub, biblia: renderBiblia, dilemas: renderDilemas, resumo: renderResumo, painel: renderPainel })[V.tab]();
+  envolver();
   icons();
+}
+// computador/tablet: páginas largas (início, painel, lista de livros) e páginas de leitura (largura confortável)
+function envolver() {
+  const m = $('main'); if (!m || (m.children.length === 1 && /^pg/.test(m.firstElementChild.className))) return;
+  const larga = V.tab === 'home' || V.tab === 'painel' || (V.tab === 'biblia' && V.bib && V.bib.modo !== 'ler');
+  const w = document.createElement('div'); w.className = larga ? 'pg-larga' : 'pg';
+  while (m.firstChild) w.appendChild(m.firstChild);
+  m.appendChild(w);
 }
 const head = (ic, cor, t, sub) => `<div class="border-b border-slate-800 pb-3 mb-4"><h2 class="font-bold text-lg text-slate-100 flex items-center gap-2"><i data-lucide="${ic}" class="w-5 h-5 ${cor}"></i>${t}</h2><p class="text-xs text-slate-400">${sub}</p></div>`;
 
@@ -290,6 +299,7 @@ function renderHome() {
       </div>
     </div>
 
+    <div class="max-md:space-y-5 md:columns-2 lg:columns-3 md:gap-5 [&>*]:break-inside-avoid md:[&>*]:mb-5">
     <div class="bg-slate-900/90 rounded-2xl p-5 border border-slate-800 space-y-4">
       <div class="flex items-center justify-between">
         <h2 class="font-bold text-sm text-slate-200 flex items-center gap-2"><i data-lucide="trophy" class="w-5 h-5 text-amber-400"></i>Seu progresso</h2>
@@ -312,7 +322,7 @@ function renderHome() {
       <div class="space-y-2">${trilhasVisiveis().slice(0, 4).map(t => { const f = progT(t.id).length, tot = (t.dias || []).length; return `<button data-trl="${t.id}" data-go="trilha" class="w-full text-left p-3 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between gap-3"><span class="min-w-0"><span class="block text-sm font-semibold text-slate-100 truncate">${esc(t.titulo)}</span><span class="block text-xs text-slate-400">${t.tipo === 'estudo' ? 'Estudo' : 'Desafio'} • ${f ? f + ' de ' + tot + ' feitos' : tot + ' dias'}</span></span><i data-lucide="chevron-right" class="w-4 h-4 text-slate-500 shrink-0"></i></button>`; }).join('')}</div>
     </div>` : ''}
 
-    <button data-go="biblia" class="w-full text-left rounded-2xl p-5 border border-amber-500/20 bg-gradient-to-br from-amber-500/10 to-slate-900 flex items-center gap-4">
+    <button data-go="biblia" class="block w-full text-left rounded-2xl p-5 border border-amber-500/20 bg-gradient-to-br from-amber-500/10 to-slate-900 flex items-center gap-4">
       <span class="w-12 h-12 rounded-xl bg-amber-500/15 text-amber-300 flex items-center justify-center shrink-0"><i data-lucide="book-open" class="w-6 h-6"></i></span>
       <span><span class="block font-bold text-slate-100">Bíblia</span><span class="block text-xs text-slate-400">${E.biblia && E.biblia.osis && LIVRO[E.biblia.osis] ? 'Continuar em ' + LIVRO[E.biblia.osis][1] + ' ' + E.biblia.cap : 'A Bíblia completa, com outras versões para entender melhor'}</span></span></button>
 
@@ -335,7 +345,7 @@ function renderHome() {
       <i data-lucide="quote" class="w-6 h-6 text-indigo-400 mx-auto opacity-60"></i>
       <blockquote class="text-sm text-slate-300 italic leading-relaxed">"Acima de tudo, guarde o seu coração, pois dele depende toda a sua vida."</blockquote>
       <figcaption class="text-xs font-semibold text-indigo-400">— Provérbios 4:23</figcaption>
-    </figure></div>`;
+    </figure></div></div>`;
 }
 
 // ---------- ESTUDO ----------
@@ -612,11 +622,11 @@ function renderPainel() {
     const lista = jov.filter(p => !q || (p.nome || '').toLowerCase().includes(q))
       .sort((a, b) => (b.envios_nao_lidos - a.envios_nao_lidos) || (a.nome || '').localeCompare(b.nome || ''));
     const kpi = (n, l, c) => `<div class="p-3 rounded-xl bg-slate-900 border border-slate-800"><p class="text-2xl font-extrabold ${c}">${n}</p><p class="text-[11px] text-slate-400 leading-tight">${l}</p></div>`;
-    body = `<div class="grid grid-cols-2 gap-2 mb-4">
+    body = `<div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
       ${kpi(jov.length, 'jovens cadastrados', 'text-white')}${kpi(media + '%', 'média do desafio', 'text-purple-300')}
       ${kpi(jov.filter(parado).length, 'parados há mais de 3 dias', 'text-amber-300')}${kpi(novos, 'envios novos', 'text-sky-300')}</div>
       <input id="busca" type="search" value="${esc(V.busca)}" placeholder="Buscar jovem pelo nome" class="inp mb-3">
-      <div class="space-y-2">${lista.length ? lista.map(p => `
+      <div class="space-y-2 md:space-y-0 md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-3">${lista.length ? lista.map(p => `
         <button data-jovem="${p.id}" class="w-full text-left p-4 rounded-2xl bg-slate-900 border ${p.envios_nao_lidos ? 'border-sky-500/40' : 'border-slate-800'} space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <span class="font-bold text-sm text-slate-100 truncate">${esc(p.nome)}</span>
@@ -642,12 +652,12 @@ function renderPainel() {
       ...PR.scenarios.filter(s => turma && turma.dilemas && turma.dilemas[s.id]).map(s => bloco('Dilema: ' + s.title, s.choices.map((c, i) => [String(i), c[0]]), turma.dilemas[s.id]))
     ];
     body = `<p class="text-xs text-slate-400 mb-3">Respostas somadas, sem nomes. Cada pergunta só aparece quando 3 ou mais pessoas responderam, para ninguém ser identificado. Use para preparar o encontro do grupo.</p>
-      <div class="space-y-3">${blocos.length ? blocos.join('') : '<p class="text-sm text-slate-400 text-center py-8">Ainda não há respostas suficientes.</p>'}</div>`;
+      <div class="space-y-3 md:space-y-0 md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-3 md:items-start">${blocos.length ? blocos.join('') : '<p class="text-sm text-slate-400 text-center py-8">Ainda não há respostas suficientes.</p>'}</div>`;
   } else if (V.ptab === 'conteudo') {
     body = renderConteudo();
   } else {
     body = `<p class="text-xs text-slate-400 mb-3">Para alguém virar líder, a pessoa cria a conta no app e você toca em "Tornar líder" aqui. Líderes veem o painel; o progresso deles não entra nas contas da turma.</p>
-      <div class="space-y-2">${painel.map(p => `<div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-900 border border-slate-800">
+      <div class="space-y-2 md:space-y-0 md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-2">${painel.map(p => `<div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-900 border border-slate-800">
         <div class="min-w-0"><p class="text-sm font-semibold text-slate-100 truncate">${esc(p.nome)}${p.id === user.id ? ' (você)' : ''}</p><p class="text-xs ${p.papel === 'lider' ? 'text-sky-300' : 'text-slate-500'}">${p.papel === 'lider' ? 'Líder' : 'Jovem'} • desde ${fmtDate(p.criado_em)}</p></div>
         ${p.id === user.id ? '' : `<button data-papel="${p.id}|${p.papel === 'lider' ? 'jovem' : 'lider'}" class="min-h-[40px] px-3 rounded-lg text-xs font-semibold ${p.papel === 'lider' ? 'bg-slate-800 text-slate-300' : 'bg-sky-600 text-white'}">${p.papel === 'lider' ? 'Remover líder' : 'Tornar líder'}</button>`}</div>`).join('')}</div>`;
   }
@@ -776,7 +786,7 @@ function renderBiblia() {
   if (b.modo === 'livros') {
     const ult = E.biblia && E.biblia.osis && LIVRO[E.biblia.osis];
     const nMarc = Object.keys(E.marcados).length;
-    const grade = test => `<div class="grid grid-cols-3 gap-1.5">${PR.livros.filter((l, i) => test === 'AT' ? i < 39 : i >= 39).map(l => `<button data-bliv="${l[0]}" class="min-h-[44px] px-2 rounded-lg bg-slate-900 border border-slate-800 text-[13px] text-slate-200 hover:border-amber-500/40">${l[1]}</button>`).join('')}</div>`;
+    const grade = test => `<div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-1.5">${PR.livros.filter((l, i) => test === 'AT' ? i < 39 : i >= 39).map(l => `<button data-bliv="${l[0]}" class="min-h-[44px] px-2 rounded-lg bg-slate-900 border border-slate-800 text-[13px] text-slate-200 hover:border-amber-500/40">${l[1]}</button>`).join('')}</div>`;
     $('main').innerHTML = topo + busca + `<div class="space-y-5 fade">
       ${ult ? `<button data-bir="${E.biblia.osis}|${E.biblia.cap}" class="w-full text-left p-4 rounded-2xl bg-gradient-to-br from-amber-500/15 to-slate-900 border border-amber-500/30 flex items-center justify-between gap-3"><span><span class="block text-xs text-amber-300 font-semibold">Continuar lendo</span><span class="block font-bold text-slate-100">${ult[1]} ${E.biblia.cap}</span></span><i data-lucide="chevron-right" class="w-5 h-5 text-amber-300"></i></button>` : ''}
       ${nMarc ? `<button id="bib-marcados" class="w-full text-left p-3 rounded-xl bg-slate-900 border border-slate-800 text-sm text-slate-300 flex items-center gap-2"><i data-lucide="bookmark" class="w-4 h-4 text-amber-300"></i>Versículos marcados (${nMarc})</button>` : ''}
@@ -788,7 +798,7 @@ function renderBiblia() {
     $('main').innerHTML = topo + `<div class="space-y-4 fade">
       <button data-bmodo="livros" class="text-sm text-amber-300 flex items-center gap-1 min-h-[40px]"><i data-lucide="chevron-left" class="w-4 h-4"></i>Livros</button>
       <h3 class="text-2xl font-extrabold">${l[1]}</h3>
-      <div class="grid grid-cols-6 gap-1.5">${Array.from({ length: PR.capitulos[b.osis] }, (_, i) => `<button data-bir="${b.osis}|${i + 1}" class="min-h-[44px] rounded-lg bg-slate-900 border border-slate-800 text-sm font-semibold text-slate-200">${i + 1}</button>`).join('')}</div></div>`;
+      <div class="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-1.5">${Array.from({ length: PR.capitulos[b.osis] }, (_, i) => `<button data-bir="${b.osis}|${i + 1}" class="min-h-[44px] rounded-lg bg-slate-900 border border-slate-800 text-sm font-semibold text-slate-200">${i + 1}</button>`).join('')}</div></div>`;
   } else {
     const l = LIVRO[b.osis], total = PR.capitulos[b.osis];
     E.biblia = { osis: b.osis, cap: b.cap }; save();
@@ -811,7 +821,7 @@ function renderBiblia() {
         <button data-bir="${b.osis}|${b.cap - 1}" ${b.cap <= 1 ? 'disabled' : ''} class="flex-1 py-3 rounded-xl bg-slate-800 text-slate-200 text-sm font-semibold disabled:opacity-40">Anterior</button>
         <button data-bir="${b.osis}|${b.cap + 1}" ${b.cap >= total ? 'disabled' : ''} class="flex-1 py-3 rounded-xl bg-amber-500 text-slate-950 text-sm font-bold disabled:opacity-40">Próximo</button></div>
       <p class="text-[11px] text-slate-500 leading-relaxed">${PR.bibliaCredito} As versões NVT, NTLH e NVI abrem no site oficial do Bible.com.</p>
-      <div id="bib-acoes" class="hidden fixed left-0 right-0 bottom-[68px] z-40 px-3"><div class="max-w-md mx-auto bg-slate-800 border border-slate-700 rounded-2xl p-2 flex gap-2 shadow-xl">
+      <div id="bib-acoes" class="hidden fixed left-0 right-0 bottom-[68px] lg:bottom-6 lg:left-56 z-40 px-3"><div class="max-w-md mx-auto bg-slate-800 border border-slate-700 rounded-2xl p-2 flex gap-2 shadow-xl">
         <button id="bib-marcar" class="flex-1 min-h-[44px] rounded-xl bg-amber-500 text-slate-950 text-sm font-bold"></button>
         <button id="bib-copiar" class="flex-1 min-h-[44px] rounded-xl bg-slate-700 text-slate-100 text-sm font-semibold">Copiar</button>
         <button id="bib-fechar" aria-label="Fechar" class="w-11 min-h-[44px] rounded-xl bg-slate-700 text-slate-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button></div></div>
@@ -1015,8 +1025,8 @@ function desenharEditor() {
 function renderConteudo() {
   const lst = TR || [];
   return `<p class="text-xs text-slate-400 mb-3">Crie novos desafios e estudos. Só aparecem para os jovens depois de publicados. A leitura bíblica de cada dia aparece com o texto completo da Bíblia do app.</p>
-    <button data-ed-novo class="w-full mb-3 py-3 rounded-xl bg-sky-600 text-white text-sm font-bold flex items-center justify-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i>Novo desafio ou estudo</button>
-    <div class="space-y-2">${lst.length ? lst.map(t => {
+    <button data-ed-novo class="w-full md:w-auto md:px-6 mb-3 py-3 rounded-xl bg-sky-600 text-white text-sm font-bold flex items-center justify-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i>Novo desafio ou estudo</button>
+    <div class="space-y-2 md:space-y-0 md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-3">${lst.length ? lst.map(t => {
       const n = (painelTrilhas || []).filter(x => x.trilha_id === t.id && x.feitos > 0).length;
       return `<div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
         <div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="font-bold text-sm text-slate-100">${esc(t.titulo)}</p>

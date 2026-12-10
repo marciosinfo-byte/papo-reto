@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="styles.css?v=9">
+<link rel="stylesheet" href="styles.css?v=10">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -21,6 +21,16 @@ textarea,input,select{font-size:16px!important}
 input[type=checkbox]{accent-color:#6366f1}
 button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid #818cf8;outline-offset:2px}
 .no-scrollbar{scrollbar-width:none}.no-scrollbar::-webkit-scrollbar{display:none}
+/* computador: menu vira barra lateral */
+@media (min-width:1024px){#nav{display:flex!important;flex-direction:column;gap:4px;max-width:none}
+#nav [data-go]{flex-direction:row;justify-content:flex-start;gap:.75rem;padding:.65rem .9rem;border-radius:.75rem;min-height:44px}
+#nav [data-go] span{font-size:.9rem;margin-top:0}
+#nav [data-go].text-indigo-400{background:rgba(99,102,241,.14)}
+#nav [data-go]:hover{background:rgba(148,163,184,.08)}}
+/* largura do conteúdo por tela */
+#main{max-width:28rem}
+@media (min-width:768px){#main{max-width:48rem}}
+@media (min-width:1024px){#main{max-width:none}#main>.pg{max-width:52rem;margin-inline:auto}#main>.pg-larga{max-width:76rem;margin-inline:auto}}
 .fade{animation:fade .25s ease}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .pop{animation:pop .5s ease}
@@ -55,9 +65,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 </div>
 
 <!-- App -->
-<div id="app" class="hidden flex-1 flex flex-col pb-24">
+<div id="app" class="hidden flex-1 flex flex-col pb-24 lg:pb-10">
   <header class="sticky top-0 z-40 bg-slate-900/85 backdrop-blur-md border-b border-slate-800/80 px-4 py-3 pt-[max(12px,env(safe-area-inset-top))]">
-    <div class="max-w-md mx-auto flex items-center justify-between gap-2">
+    <div class="max-w-md md:max-w-3xl lg:max-w-none lg:px-2 mx-auto flex items-center justify-between gap-2">
       <button class="flex items-center gap-2.5 text-left min-w-0" data-go="home">
         <span class="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/20"><i data-lucide="sparkles" class="w-5 h-5 text-white"></i></span>
         <span class="min-w-0">
@@ -71,23 +81,23 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
       </div>
     </div>
   </header>
-  <main id="main" class="flex-1 max-w-md w-full mx-auto p-4"></main>
-  <nav class="fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur-md border-t border-slate-800/80 px-2 pt-1.5 pb-[max(6px,env(safe-area-inset-bottom))]">
-    <div id="nav" class="max-w-md mx-auto grid"></div>
+  <main id="main" class="flex-1 w-full mx-auto p-4 md:p-6 lg:pl-64 lg:pr-10 lg:py-8"></main>
+  <nav id="nav-bar" class="fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur-md border-t border-slate-800/80 px-2 pt-1.5 pb-[max(6px,env(safe-area-inset-bottom))] lg:top-[69px] lg:bottom-0 lg:right-auto lg:w-56 lg:border-t-0 lg:border-r lg:px-3 lg:pt-6">
+    <div id="nav" class="max-w-md md:max-w-3xl mx-auto grid"></div>
   </nav>
 </div>
 
 <!-- Folha inferior genérica -->
 <div id="sheet" class="hidden fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center p-3">
-  <div id="sheet-box" class="w-full max-w-md max-h-[88vh] overflow-y-auto bg-slate-900 border border-slate-700 rounded-2xl p-5"></div>
+  <div id="sheet-box" class="w-full max-w-md md:max-w-2xl max-h-[88vh] overflow-y-auto bg-slate-900 border border-slate-700 rounded-2xl p-5"></div>
 </div>
 
-<div id="toast" class="hidden fixed bottom-24 inset-x-0 z-[60] flex justify-center px-4 pointer-events-none"><div id="toast-t" class="bg-slate-100 text-slate-900 text-sm font-semibold px-4 py-2.5 rounded-xl shadow-lg"></div></div>
+<div id="toast" class="hidden fixed bottom-24 lg:bottom-8 lg:pl-56 inset-x-0 z-[60] flex justify-center px-4 pointer-events-none"><div id="toast-t" class="bg-slate-100 text-slate-900 text-sm font-semibold px-4 py-2.5 rounded-xl shadow-lg"></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-<script src="config.js?v=9"></script>
-<script src="content.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="config.js?v=10"></script>
+<script src="content.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
